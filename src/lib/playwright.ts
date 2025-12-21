@@ -3,10 +3,51 @@ import { createServerFn } from '@tanstack/react-start'
 import { env } from 'cloudflare:workers'
 
 const MAX_RETRIES = 3
-const INITIAL_BACKOFF = 1000
+const RATE_LIMIT_BACKOFF = 20000 // 20s backoff for 3/min limit
 
 async function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * Attempt to find and connect to an existing session, or launch a new one.
+ * Reusing sessions helps avoid the "3 new instances per minute" limit.
+ */
+async function getBrowser() {
+  const sessions = await playwright.sessions(env.PLAYWRIGHT)
+  console.log(`[playwright] Active sessions: ${sessions.length}`)
+
+  // Try to connect to the most recent active session
+  for (const session of sessions) {
+    try {
+      console.log(`[playwright] Attempting to connect to existing session: ${session.sessionId}`)
+      const browser = await playwright.connect(env.PLAYWRIGHT, session.sessionId)
+      return { browser, isNew: false }
+    } catch (err) {
+      console.warn(`[playwright] Failed to connect to session ${session.sessionId}:`, err)
+    }
+  }
+
+  // If no sessions or connection failed, launch new
+  console.log(`[playwright] No usable sessions. Launching new browser.`)
+  const browser = await launch(env.PLAYWRIGHT, { keep_alive: 600000 })
+  return { browser, isNew: true }
+}
+
+/**
+ * Terminate all active sessions to "clean up" if we are hitting limits or stuck.
+ */
+async function cleanupSessions() {
+  const sessions = await playwright.sessions(env.PLAYWRIGHT)
+  console.log(`[playwright] Cleaning up ${sessions.length} sessions`)
+  for (const session of sessions) {
+    try {
+      const browser = await playwright.connect(env.PLAYWRIGHT, session.sessionId)
+      await browser.close()
+    } catch (err) {
+      console.warn(`[playwright] Cleanup failed for session ${session.sessionId}`)
+    }
+  }
 }
 
 export const playwrightForage = createServerFn({ method: 'POST' })
@@ -15,53 +56,53 @@ export const playwrightForage = createServerFn({ method: 'POST' })
     let lastError: any = null
 
     for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+      let browserInstance: any = null
       try {
-        console.log(`[playwright] Checking limits (attempt ${attempt + 1})`)
+        console.log(`[playwright] Acquisition attempt ${attempt + 1}`)
         const limits = await playwright.limits(env.PLAYWRIGHT)
-        console.log(`[playwright] Current limits:`, JSON.stringify(limits))
 
+        // If we hit the instance-per-minute limit, we should wait or cleanup
         if (limits.allowedBrowserAcquisitions === 0) {
-          const waitTime = limits.timeUntilNextAllowedBrowserAcquisition || 5000
-          console.log(`[playwright] Rate limited. Waiting ${waitTime}ms before retry...`)
-          await sleep(waitTime)
-          if (attempt === MAX_RETRIES - 1) {
-            throw new Error(`Rate limit exceeded. Try again in ${Math.ceil(waitTime / 1000)}s.`)
-          }
-          continue
+          console.warn(`[playwright] Instance acquisition limit reached. Cleanup scheduled.`)
+          await cleanupSessions()
+          await sleep(5000) // Small grace after cleanup
         }
 
-        console.log(`[playwright] Launching browser for ${url}`)
-        const browser = await launch(env.PLAYWRIGHT, { keep_alive: 600000 })
+        const { browser, isNew } = await getBrowser()
+        browserInstance = browser
 
+        const page = await browser.newPage()
         try {
-          const page = await browser.newPage()
-          console.log(`[playwright] Navigating to ${url}`)
-          // GitHub and some other sites need more than domcontentloaded
+          console.log(`[playwright] Navigating to ${url} (${isNew ? 'new' : 'reused'} session)`)
           await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 })
-
-          // Extra wait for dynamic content
           await page.waitForTimeout(2000)
 
           const html = await page.content()
-          console.log(`[playwright] Successfully fetched content for ${url} (${html.length} chars)`)
+          console.log(`[playwright] Success (${html.length} chars)`)
+
           await page.close()
+          // We do NOT close the browser if we want to keep it alive for the next request
           return html
         } finally {
-          await browser.close()
+          if (!page.isClosed()) await page.close()
         }
       } catch (err: any) {
         lastError = err
-        console.warn(`[playwright] Attempt ${attempt + 1} failed:`, err.message)
+        console.error(`[playwright] Attempt ${attempt + 1} failed:`, err.message)
 
-        // If it's a 429 or "Unable to create new browser", wait and retry
-        if (err.message?.includes('429') || err.message?.includes('Unable to create new browser')) {
-          const backoff = INITIAL_BACKOFF * Math.pow(2, attempt)
-          console.log(`[playwright] Retrying in ${backoff}ms...`)
-          await sleep(backoff)
+        // Close browser on error to be safe
+        if (browserInstance) {
+          try {
+            await browserInstance.close()
+          } catch {}
+        }
+
+        if (err.message?.includes('429') || err.message?.includes('limit')) {
+          console.log(`[playwright] Rate limit hit. Backing off ${RATE_LIMIT_BACKOFF}ms...`)
+          await sleep(RATE_LIMIT_BACKOFF)
           continue
         }
 
-        // Other errors might not be worth retrying
         throw err
       }
     }
