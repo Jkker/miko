@@ -10,12 +10,6 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 
 export default defineConfig({
   plugins: [
-    process.env.VITEST ? undefined : cloudflare({ viteEnvironment: { name: 'ssr' } }),
-    devtools(),
-    viteTsConfigPaths({ projects: ['./tsconfig.json'] }),
-    tailwindcss(),
-    tanstackStart(),
-    viteReact({ babel: { plugins: [BabelPluginReactCompiler] } }),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
@@ -55,9 +49,16 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
       devOptions: {
-        enabled: false,
+        enabled: true,
+        type: 'module',
       },
     }),
+    process.env.VITEST ? undefined : cloudflare({ viteEnvironment: { name: 'ssr' } }),
+    devtools(),
+    viteTsConfigPaths({ projects: ['./tsconfig.json'] }),
+    tailwindcss(),
+    tanstackStart(),
+    viteReact({ babel: { plugins: [BabelPluginReactCompiler] } }),
   ],
   test: {
     include: ['./src/**/*.test.{ts,tsx}', './src/**/*.spec.{ts,tsx}'],

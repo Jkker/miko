@@ -13,3 +13,6 @@ count.txt
 todos.json
 
 __screenshots__
+playwright-report
+dev-dist
+test-results
