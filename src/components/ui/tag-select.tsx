@@ -39,25 +39,23 @@ export function TagSelect({
   const inputRef = React.useRef<HTMLInputElement>(null)
 
   // Merge available tags with current value to show all options
-  const allTags = React.useMemo(() => {
-    const tagSet = new Set([...availableTags, ...value])
-    return Array.from(tagSet).sort()
-  }, [availableTags, value])
+  const allTags = Array.from(new Set([...availableTags, ...value])).toSorted()
 
   // Filter options based on input
-  const filteredOptions = React.useMemo(() => {
-    const query = inputValue.toLowerCase().trim()
-    if (!query) return allTags.filter((tag) => !value.includes(tag))
-    return allTags.filter((tag) => tag.toLowerCase().includes(query) && !value.includes(tag))
-  }, [allTags, inputValue, value])
+  const query = inputValue.toLowerCase().trim()
+  const filteredOptions = allTags.filter((tag) => {
+    if (value.includes(tag)) return false
+    if (!query) return true
+    return tag.toLowerCase().includes(query)
+  })
 
   // Check if input can create new tag
-  const canCreateTag = React.useMemo(() => {
+  const canCreateTag = (() => {
     const trimmed = inputValue.trim().toLowerCase()
     if (!trimmed) return false
     // Don't allow creating if it already exists (case-insensitive)
     return !allTags.some((tag) => tag.toLowerCase() === trimmed)
-  }, [inputValue, allTags])
+  })()
 
   const addTag = (tag: string) => {
     const trimmed = tag.trim()
