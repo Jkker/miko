@@ -1,0 +1,15 @@
+ignoredBuiltDependencies:
+  - '@firebase/util'
+  - protobufjs
+  - rxdb
+
+onlyBuiltDependencies:
+  - esbuild
+  - msw
+  - sharp
+  - simple-git-hooks
+  - workerd
+
+overrides:
+  dompurify@<3.2.4: '>=3.2.4'
+  vite: ^8.0.0-beta.3

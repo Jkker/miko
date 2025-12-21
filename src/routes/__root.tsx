@@ -1,10 +1,15 @@
+import { Toaster } from '@/components/ui/sonner'
+import { TanStackDevtools } from '@tanstack/react-devtools'
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
-import { TanStackDevtools } from '@tanstack/react-devtools'
 
-import appCss from '../styles.css?url'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import css from '../styles.css?url'
+
+const queryClient = new QueryClient()
 
 export const Route = createRootRoute({
+  ssr: false,
   head: () => ({
     meta: [
       {
@@ -15,13 +20,17 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'TanStack Start Starter',
+        title: 'miko',
+      },
+      {
+        name: 'description',
+        content: 'I save whatever you share with me.',
       },
     ],
     links: [
       {
         rel: 'stylesheet',
-        href: appCss,
+        href: css,
       },
     ],
   }),
@@ -36,7 +45,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
         <TanStackDevtools
           config={{
             position: 'bottom-right',
@@ -49,6 +58,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           ]}
         />
         <Scripts />
+        <Toaster />
       </body>
     </html>
   )

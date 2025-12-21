@@ -1,0 +1,65 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "unicorn",
+    "typescript",
+    "oxc",
+    "import",
+    "promise",
+    "node",
+    "react",
+    "react-perf",
+    "eslint"
+  ],
+  "categories": {},
+  "env": {
+    "builtin": true,
+    "es2026": true,
+    "node": true
+  },
+  "rules": {
+    "import-x/export": "error",
+    "import-x/no-duplicates": "warn",
+    "no-useless-rename": "warn",
+    "object-shorthand": ["warn", "properties"],
+    "@typescript-eslint/no-misused-promises": [
+      "error",
+      {
+        "checksVoidReturn": false
+      }
+    ],
+    "import-x/no-empty-named-blocks": "warn",
+    "import-x/no-cycle": "error"
+  },
+  "jsPlugins": [],
+  "settings": {
+    "jsx-a11y": {
+      "polymorphicPropName": null,
+      "components": {},
+      "attributes": {}
+    },
+    "react": {
+      "formComponents": [],
+      "linkComponents": ["Link"]
+    },
+    "vitest": {
+      "typecheck": true
+    }
+  },
+  "overrides": [
+    {
+      "files": ["**/*.{test,spec}.*"],
+      "plugins": ["vitest"]
+    }
+  ],
+  "ignorePatterns": [
+    "public",
+    "tmp",
+    "dist",
+    "build",
+    "node_modules",
+    ".turbo",
+    ".tanstack",
+    "storybook-static"
+  ]
+}
