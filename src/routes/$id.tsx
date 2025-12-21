@@ -75,7 +75,7 @@ function ItemRoute() {
           </Button>
         }
       />
-      <main className="flex-1 p-4 md:p-8 space-y-4">
+      <main className="flex-1 p-4 md:p-8 space-y-4 overflow-x-hidden">
         <div className="max-w-4xl mx-auto space-y-2">
           <label className="text-sm font-medium">Tags</label>
           <TagSelect

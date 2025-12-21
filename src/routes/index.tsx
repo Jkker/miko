@@ -233,9 +233,9 @@ function ItemCard({ item, searchResult, allTags, onTagsChange, onDelete }: ItemC
       <Link
         to="/$id"
         params={{ id: item.id }}
-        className="block p-5 bg-card rounded-xl shadow-sm border border-border hover:shadow-md hover:border-primary/20 transition-all"
+        className="block p-5 bg-card rounded-xl shadow-sm border border-border hover:shadow-md hover:border-primary/20 transition-all overflow-hidden"
       >
-        <h2 className="text-lg font-bold mb-2 text-foreground line-clamp-2 pr-16">
+        <h2 className="text-lg font-bold mb-2 text-foreground line-clamp-2 pr-16 break-words">
           <HighlightedText segments={titleSegments} />
         </h2>
 

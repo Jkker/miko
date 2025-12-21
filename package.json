@@ -23,6 +23,7 @@
     "@fontsource-variable/noto-sans": "^5.2.10",
     "@mozilla/readability": "^0.6.0",
     "@radix-ui/react-tabs": "^1.1.13",
+    "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-db": "^0.1.59",
     "@tanstack/react-devtools": "^0.8.4",

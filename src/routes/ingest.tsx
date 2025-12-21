@@ -343,7 +343,7 @@ function IngestRoute() {
           ) : null
         }
       />
-      <main className="p-4 md:p-8">{renderContent()}</main>
+      <main className="p-4 md:p-8 overflow-x-hidden">{renderContent()}</main>
     </div>
   )
 }
