@@ -52,8 +52,8 @@ export function InstallPWA() {
   if (showDebug && !deferredPrompt && !isStandalone) {
     return (
       <Button variant="ghost" size="sm" disabled title="PWA install not available yet">
-        <Info className="size-4 mr-1" />
-        Install
+        <Info className="size-4" />
+        <span className="ml-1 hidden sm:inline">Install</span>
       </Button>
     )
   }
@@ -65,9 +65,9 @@ export function InstallPWA() {
   if (!deferredPrompt) return null
 
   return (
-    <Button variant="ghost" size="sm" onClick={handleInstall}>
-      <Download className="size-4 mr-1" />
-      Install
+    <Button variant="ghost" size="sm" onClick={handleInstall} title="Install app">
+      <Download className="size-4" />
+      <span className="ml-1 hidden sm:inline">Install</span>
     </Button>
   )
 }

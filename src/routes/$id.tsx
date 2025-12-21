@@ -1,12 +1,12 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useLiveQuery, eq } from '@tanstack/react-db'
-import { collection, commands, allTagsQuery } from '@/lib/db'
-import { Content } from '@/components/Content'
+import { collection, commands, allTagsQuery } from '#/lib/db'
+import { Content } from '#/components/Content'
 import { type } from 'arktype'
-import { ContentHeader } from '@/components/ContentHeader'
-import { Button } from '@/components/ui/button'
-import { TagSelect } from '@/components/ui/tag-select'
-import { collectAvailableTags } from '@/lib/tags'
+import { ContentHeader } from '#/components/ContentHeader'
+import { Button } from '#/components/ui/button'
+import { TagSelect } from '#/components/ui/tag-select'
+import { collectAvailableTags } from '#/lib/tags'
 import { toast } from 'sonner'
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
@@ -63,23 +63,27 @@ function ItemRoute() {
         {...item}
         view={view}
         actions={
-          <Button variant="destructive" size="sm" onClick={handleDelete} disabled={isDeleting}>
-            <Trash2 className="size-4 mr-1" />
-            {isDeleting ? 'Deleting...' : 'Delete'}
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={handleDelete}
+            disabled={isDeleting}
+            title="Delete article"
+          >
+            <Trash2 className="size-4" />
+            <span className="ml-1 hidden sm:inline">{isDeleting ? 'Deleting...' : 'Delete'}</span>
           </Button>
         }
       />
       <main className="flex-1 p-4 md:p-8 space-y-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="p-4 bg-card rounded-lg border">
-            <label className="text-sm font-medium mb-2 block">Tags</label>
-            <TagSelect
-              value={item.tags ?? []}
-              onChange={handleTagsChange}
-              availableTags={availableTags}
-              placeholder="Add tags to organize this article..."
-            />
-          </div>
+        <div className="max-w-4xl mx-auto space-y-2">
+          <label className="text-sm font-medium">Tags</label>
+          <TagSelect
+            value={item.tags ?? []}
+            onChange={handleTagsChange}
+            availableTags={availableTags}
+            placeholder="Add tags to organize this article..."
+          />
         </div>
         <Content
           title={item.title}

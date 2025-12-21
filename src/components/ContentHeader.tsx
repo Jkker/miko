@@ -1,9 +1,10 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { ChevronLeft, FileText, Globe, ExternalLink } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-import { ThemeToggle } from '@/components/ThemeToggle'
+import { Button } from '#/components/ui/button'
+import { cn } from '#/lib/utils'
+import { ThemeToggle } from '#/components/ThemeToggle'
+import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 
 export function ContentHeader({
   title,
@@ -17,6 +18,7 @@ export function ContentHeader({
   actions?: React.ReactNode
 }) {
   const [isHidden, setIsHidden] = useState(false)
+  const navigate = useNavigate()
 
   useEffect(() => {
     let lastY = window.scrollY
@@ -63,10 +65,11 @@ export function ContentHeader({
             size="sm"
             asChild
             className="-ml-2 text-muted-foreground hover:text-foreground shrink-0"
+            title="Back to saved items"
           >
             <Link to="/">
-              <ChevronLeft className="mr-1 size-4" />
-              Back
+              <ChevronLeft className="size-4" />
+              <span className="ml-1 hidden sm:inline">Back</span>
             </Link>
           </Button>
 
@@ -92,36 +95,30 @@ export function ContentHeader({
 
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
-            <div className="inline-flex h-9 items-center justify-center rounded-lg bg-muted p-1 text-muted-foreground">
-              <Link
-                to="."
-                search={(prev) => ({ ...prev, view: 'html' as const })}
-                className={cn(
-                  'inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
-                  view === 'html'
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'hover:bg-background/50 hover:text-foreground',
-                )}
-                title="HTML View"
-              >
-                <Globe className="size-4" />
-                <span className="ml-2 hidden sm:inline">HTML</span>
-              </Link>
-              <Link
-                to="."
-                search={(prev) => ({ ...prev, view: 'markdown' as const })}
-                className={cn(
-                  'inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
-                  view === 'markdown'
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'hover:bg-background/50 hover:text-foreground',
-                )}
-                title="Markdown View"
-              >
-                <FileText className="size-4" />
-                <span className="ml-2 hidden sm:inline">Markdown</span>
-              </Link>
-            </div>
+            <Tabs
+              value={view ?? 'html'}
+              onValueChange={(next) => {
+                void navigate({
+                  to: '.',
+                  search: (prev) => ({ ...prev, view: next as 'html' | 'markdown' }),
+                })
+              }}
+            >
+              <TabsList className="bg-muted/70 dark:bg-muted/40">
+                <TabsTrigger value="html" title="HTML view" className="gap-1.5 px-2.5 sm:px-3">
+                  <Globe className="size-4" />
+                  <span className="hidden sm:inline">HTML</span>
+                </TabsTrigger>
+                <TabsTrigger
+                  value="markdown"
+                  title="Markdown view"
+                  className="gap-1.5 px-2.5 sm:px-3"
+                >
+                  <FileText className="size-4" />
+                  <span className="hidden sm:inline">Markdown</span>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
             {actions}
           </div>
         </div>

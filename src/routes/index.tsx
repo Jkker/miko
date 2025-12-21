@@ -1,25 +1,25 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState, useDeferredValue, useMemo } from 'react'
 import { useLiveQuery } from '@tanstack/react-db'
-import { collection, commands, type Item } from '@/lib/db'
-import { cn } from '@/lib/utils'
+import { collection, commands, type Item } from '#/lib/db'
+import { cn } from '#/lib/utils'
 import {
   createSearchIndex,
   searchItems,
   highlightText,
   getMatchIndices,
   type SearchResult,
-} from '@/lib/search'
-import { HighlightedText } from '@/components/HighlightedText'
-import { TagFilter, extractTags } from '@/components/TagFilter'
-import { TagEditButton } from '@/components/ui/tag-select'
-import { InstallPWA } from '@/components/InstallPWA'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
+} from '#/lib/search'
+import { HighlightedText } from '#/components/HighlightedText'
+import { TagFilter, extractTags } from '#/components/TagFilter'
+import { TagEditButton } from '#/components/ui/tag-select'
+import { InstallPWA } from '#/components/InstallPWA'
+import { Badge } from '#/components/ui/badge'
+import { Input } from '#/components/ui/input'
+import { Button } from '#/components/ui/button'
 import { Search, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { ThemeToggle } from '@/components/ThemeToggle'
+import { ThemeToggle } from '#/components/ThemeToggle'
 
 export const Route = createFileRoute('/')({ component: Home })
 
@@ -117,9 +117,9 @@ function Home() {
               <ThemeToggle />
               <InstallPWA />
               <Button asChild variant="ghost" size="sm">
-                <Link to="/ingest">
-                  <Plus className="size-4 mr-1" />
-                  Add
+                <Link to="/ingest" title="Add content">
+                  <Plus className="size-4" />
+                  <span className="ml-1 hidden sm:inline">Add</span>
                 </Link>
               </Button>
             </div>
@@ -281,6 +281,7 @@ function ItemCard({ item, searchResult, allTags, onTagsChange, onDelete }: ItemC
           size="icon"
           className="size-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10"
           onClick={handleDelete}
+          title="Delete article"
         >
           <Trash2 className="size-4" />
         </Button>

@@ -1,5 +1,5 @@
-import { forageWithProgress, type ForageStatus } from '@/lib/forage'
-import { commands, queries } from '@/lib/db'
+import { forageWithProgress, type ForageStatus } from '#/lib/forage'
+import { commands, queries } from '#/lib/db'
 
 /**
  * Result of ingest operation

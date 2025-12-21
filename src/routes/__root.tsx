@@ -1,5 +1,5 @@
-import { Toaster } from '@/components/ui/sonner'
-import { ThemeProvider } from '@/components/theme-provider'
+import { Toaster } from '#/components/ui/sonner'
+import { ThemeProvider } from '#/components/theme-provider'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
@@ -20,6 +20,20 @@ export const Route = createRootRoute({
       {
         name: 'viewport',
         content: 'width=device-width, initial-scale=1',
+      },
+      {
+        name: 'theme-color',
+        content: '#ffffff',
+        media: '(prefers-color-scheme: light)',
+      },
+      {
+        name: 'theme-color',
+        content: '#0b0b0f',
+        media: '(prefers-color-scheme: dark)',
+      },
+      {
+        name: 'theme-color',
+        content: '#0b0b0f',
       },
       {
         title: 'miko',
@@ -59,6 +73,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                 const root = document.documentElement;
                 root.classList.toggle('dark', theme === 'dark');
                 root.style.colorScheme = theme;
+                const themeColor = theme === 'dark' ? '#0b0b0f' : '#ffffff';
+                const metaTheme = document.querySelector('meta[name="theme-color"]:not([media])');
+                if (metaTheme) {
+                  metaTheme.setAttribute('content', themeColor);
+                }
               })();
               if ('serviceWorker' in navigator) {
                 window.addEventListener('load', () => {
