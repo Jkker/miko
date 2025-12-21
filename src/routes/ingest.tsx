@@ -113,9 +113,22 @@ function IngestRoute() {
     if (forageStatus.phase === 'idle') return null
 
     return (
-      <div className="mb-6 p-4 bg-card rounded-lg border max-w-4xl mx-auto">
-        <h3 className="text-sm font-medium mb-3">Fetching Content</h3>
-        <div className="space-y-2">
+      <div className="mb-6 p-4 bg-card rounded-lg border max-w-4xl mx-auto shadow-sm">
+        <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
+          {forageStatus.phase === 'complete' ? (
+            <Check className="size-4 text-green-500" />
+          ) : forageStatus.phase === 'failed' ? (
+            <X className="size-4 text-destructive" />
+          ) : (
+            <Loader2 className="size-4 animate-spin text-primary" />
+          )}
+          {forageStatus.phase === 'complete'
+            ? 'Fetching Complete'
+            : forageStatus.phase === 'parsing'
+              ? 'Parsing Content'
+              : 'Fetching Content'}
+        </h3>
+        <div className="space-y-3">
           {/* Local Fetch Status */}
           <StatusRow
             label="Local Fetch"
@@ -125,7 +138,7 @@ function IngestRoute() {
                 ? forageStatus.localFetch
                 : forageStatus.phase === 'complete' && forageStatus.source === 'local'
                   ? 'success'
-                  : forageStatus.phase === 'complete'
+                  : forageStatus.phase === 'complete' || forageStatus.phase === 'parsing'
                     ? 'skipped'
                     : forageStatus.phase === 'failed'
                       ? 'failed'
@@ -135,14 +148,14 @@ function IngestRoute() {
 
           {/* Playwright Status */}
           <StatusRow
-            label="Playwright"
+            label="Playwright (Fallback)"
             icon={<Server className="size-4" />}
             status={
               forageStatus.phase === 'fetching'
                 ? forageStatus.playwright
                 : forageStatus.phase === 'complete' && forageStatus.source === 'playwright'
                   ? 'success'
-                  : forageStatus.phase === 'complete'
+                  : forageStatus.phase === 'complete' || forageStatus.phase === 'parsing'
                     ? 'skipped'
                     : forageStatus.phase === 'failed'
                       ? 'failed'
@@ -153,16 +166,24 @@ function IngestRoute() {
           {/* Parsing Status */}
           {(forageStatus.phase === 'parsing' || forageStatus.phase === 'complete') && (
             <StatusRow
-              label="Parsing"
+              label="Parsing Content"
               icon={<FileText className="size-4" />}
               status={forageStatus.phase === 'parsing' ? 'pending' : 'success'}
             />
           )}
         </div>
 
+        {forageStatus.phase === 'fetching' && forageStatus.detail && (
+          <div className="mt-4 p-2.5 bg-muted/50 rounded text-xs font-medium text-foreground flex items-center gap-2 animate-pulse">
+            <Loader2 className="size-3 animate-spin" />
+            {forageStatus.detail}
+          </div>
+        )}
+
         {forageStatus.phase === 'complete' && (
-          <p className="text-xs text-muted-foreground mt-3">
-            Content fetched via {forageStatus.source === 'local' ? 'direct request' : 'Playwright'}
+          <p className="text-xs text-muted-foreground mt-3 italic">
+            Content fetched via{' '}
+            {forageStatus.source === 'local' ? 'direct request' : 'Cloudflare Browser Rendering'}
           </p>
         )}
       </div>
@@ -285,7 +306,7 @@ function IngestRoute() {
 interface StatusRowProps {
   label: string
   icon: React.ReactNode
-  status: 'pending' | 'success' | 'failed' | 'skipped'
+  status: 'pending' | 'success' | 'failed' | 'skipped' | 'retrying'
 }
 
 function StatusRow({ label, icon, status }: StatusRowProps) {
@@ -295,16 +316,18 @@ function StatusRow({ label, icon, status }: StatusRowProps) {
       <span className="flex-1">{label}</span>
       <span
         className={cn(
-          'flex items-center gap-1',
+          'flex items-center gap-1.5 font-medium',
           status === 'pending' && 'text-muted-foreground',
           status === 'success' && 'text-green-600 dark:text-green-400',
-          status === 'failed' && 'text-red-600 dark:text-red-400',
-          status === 'skipped' && 'text-muted-foreground',
+          status === 'failed' && 'text-destructive',
+          status === 'skipped' && 'text-muted-foreground/60',
+          status === 'retrying' && 'text-amber-600 dark:text-amber-400',
         )}
       >
-        {status === 'pending' && <Loader2 className="size-4 animate-spin" />}
-        {status === 'success' && <Check className="size-4" />}
-        {status === 'failed' && <X className="size-4" />}
+        {status === 'pending' && <Loader2 className="size-3.5 animate-spin" />}
+        {status === 'retrying' && <Loader2 className="size-3.5 animate-spin" />}
+        {status === 'success' && <Check className="size-3.5" />}
+        {status === 'failed' && <X className="size-3.5" />}
         {status === 'skipped' && <span className="text-xs">—</span>}
         <span className="capitalize">{status}</span>
       </span>

@@ -11,7 +11,8 @@ export type ForageStatus =
   | {
       phase: 'fetching'
       localFetch: 'pending' | 'success' | 'failed'
-      playwright: 'pending' | 'success' | 'failed'
+      playwright: 'pending' | 'success' | 'failed' | 'retrying'
+      detail?: string
     }
   | { phase: 'parsing' }
   | { phase: 'complete'; source: 'local' | 'playwright' }
@@ -28,6 +29,8 @@ export interface ForageResult {
   source: 'local' | 'playwright'
 }
 
+const MAX_PLAYWRIGHT_RETRIES = 5
+
 /**
  * Forage with progress tracking
  */
@@ -36,14 +39,16 @@ export const forageWithProgress = createClientOnlyFn(
     const controller = new AbortController()
 
     let localFetchStatus: 'pending' | 'success' | 'failed' = 'pending'
-    let playwrightStatus: 'pending' | 'success' | 'failed' = 'pending'
+    let playwrightStatus: 'pending' | 'success' | 'failed' | 'retrying' = 'pending'
     let source: 'local' | 'playwright' = 'local'
+    let detail: string | undefined
 
     const updateProgress = () => {
       onProgress?.({
         phase: 'fetching',
         localFetch: localFetchStatus,
         playwright: playwrightStatus,
+        detail,
       })
     }
 
@@ -72,20 +77,55 @@ export const forageWithProgress = createClientOnlyFn(
           throw error
         })
 
-      const playwrightPromise = playwrightForage({ data: url, signal: controller.signal })
-        .then((html) => {
-          console.log(`[forage] Playwright fetch success for ${url} (${html.length} chars)`)
-          playwrightStatus = 'success'
-          source = 'playwright'
+      const playwrightWithRetry = async (): Promise<string> => {
+        for (let attempt = 0; attempt < MAX_PLAYWRIGHT_RETRIES; attempt++) {
+          if (controller.signal.aborted) throw new Error('Aborted')
+
+          playwrightStatus = attempt > 0 ? 'retrying' : 'pending'
+          detail = attempt > 0 ? `Retry ${attempt}/${MAX_PLAYWRIGHT_RETRIES}...` : undefined
           updateProgress()
-          return html
-        })
-        .catch((error) => {
-          console.warn(`[forage] Playwright fetch failed for ${url}:`, error)
-          playwrightStatus = 'failed'
-          updateProgress()
-          throw error
-        })
+
+          try {
+            const result = await playwrightForage({ data: url, signal: controller.signal })
+
+            if (result.status === 'success') {
+              console.log(`[forage] Playwright success on attempt ${attempt + 1}`)
+              playwrightStatus = 'success'
+              source = 'playwright'
+              detail = undefined
+              updateProgress()
+              return result.html
+            }
+
+            if (result.status === 'rate-limited') {
+              const waitTime = Math.ceil(result.retryAfter / 1000)
+              console.warn(`[forage] Rate limited. Waiting ${waitTime}s.`)
+
+              for (let i = waitTime; i > 0; i--) {
+                if (controller.signal.aborted) throw new Error('Aborted')
+                detail = `Rate limited. Retrying in ${i}s...`
+                updateProgress()
+                await new Promise((f) => setTimeout(f, 1000))
+              }
+              continue
+            }
+
+            throw new Error(result.message)
+          } catch (err: any) {
+            console.error(`[forage] Playwright attempt ${attempt + 1} failed:`, err.message)
+            if (attempt === MAX_PLAYWRIGHT_RETRIES - 1) throw err
+            await new Promise((f) => setTimeout(f, 2000))
+          }
+        }
+        throw new Error('Playwright failed after multiple attempts')
+      }
+
+      const playwrightPromise = playwrightWithRetry().catch((err) => {
+        playwrightStatus = 'failed'
+        detail = err.message
+        updateProgress()
+        throw err
+      })
 
       let html: string
       try {
@@ -98,7 +138,6 @@ export const forageWithProgress = createClientOnlyFn(
       }
 
       onProgress?.({ phase: 'parsing' })
-
       const doc = new DOMParser().parseFromString(html, 'text/html')
 
       // Basic cleanup for GitHub specifically if needed, but Readability usually handles it
