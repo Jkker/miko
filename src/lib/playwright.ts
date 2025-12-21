@@ -6,107 +6,128 @@ import { env } from 'cloudflare:workers'
  * Result of a playwright forage attempt
  */
 export type PlaywrightForageResult =
-  | { status: 'success'; html: string }
+  | { status: 'success'; html: string; source: 'direct' | 'playwright' }
   | { status: 'rate-limited'; retryAfter: number; message: string }
   | { status: 'error'; message: string }
 
-/**
- * Attempt to find and connect to an existing session, or launch a new one.
- * Reusing sessions helps avoid the "3 new instances per minute" limit.
- */
-async function getBrowser() {
-  try {
-    const sessions = await playwright.sessions(env.PLAYWRIGHT)
-
-    // Try to connect to the most recent active session
-    for (const session of sessions) {
-      try {
-        const browser = await playwright.connect(env.PLAYWRIGHT, session.sessionId)
-        return { browser, isNew: false }
-      } catch {
-        // Continue to next session
-      }
-    }
-  } catch (err) {
-    console.warn(`[playwright] Failed to list sessions:`, err)
-  }
-
-  // If no sessions or connection failed, launch new
-  const browser = await launch(env.PLAYWRIGHT, { keep_alive: 600000 })
-  return { browser, isNew: true }
+const COMMON_HEADERS = {
+  'Accept-Language': 'en-US,en;q=0.9',
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
 }
 
 /**
- * Terminate all active sessions to "clean up" if we are hitting limits or stuck.
+ * Attempt to find and connect to an existing session, or launch a new one.
  */
-async function cleanupSessions() {
+async function getBrowser() {
+  let sessions: any[] = []
   try {
-    const sessions = await playwright.sessions(env.PLAYWRIGHT)
-    for (const session of sessions) {
-      try {
-        const browser = await playwright.connect(env.PLAYWRIGHT, session.sessionId)
-        await browser.close()
-      } catch {
-        // Ignore individual failures
-      }
+    sessions = await playwright.sessions(env.PLAYWRIGHT)
+  } catch (err: any) {
+    if (err.message?.includes('Not implemented') || err.code === 405) {
+      console.log('[playwright] sessions() not implemented in this environment')
+    } else {
+      console.warn(`[playwright] Failed to list sessions:`, err)
     }
-  } catch (err) {
-    console.error(`[playwright] Cleanup failed:`, err)
   }
+
+  for (const session of sessions) {
+    try {
+      const browser = await playwright.connect(env.PLAYWRIGHT, session.sessionId)
+      return { browser, isNew: false }
+    } catch {
+      // Continue
+    }
+  }
+
+  try {
+    const limits = await playwright.limits(env.PLAYWRIGHT)
+    if (limits.allowedBrowserAcquisitions > 0) {
+      const browser = await launch(env.PLAYWRIGHT, { keep_alive: 600000 })
+      return { browser, isNew: true }
+    }
+  } catch (err: any) {
+    if (err.message?.includes('Not implemented') || err.code === 405) {
+      console.log('[playwright] limits() not implemented, attempting launch anyway')
+      const browser = await launch(env.PLAYWRIGHT, { keep_alive: 600000 })
+      return { browser, isNew: true }
+    }
+    throw err
+  }
+
+  throw new Error('RATE_LIMIT_EXHAUSTED')
 }
 
 export const playwrightForage = createServerFn({ method: 'POST' })
   .inputValidator((url: string) => url)
   .handler(async ({ data: url }): Promise<PlaywrightForageResult> => {
+    // 1. Try DIRECT fetch from Worker first.
+    // This avoids CORS and doesn't hit Browser Rendering limits.
+    try {
+      console.log(`[server-fetch] Trying direct request for: ${url}`)
+      const res = await fetch(url, {
+        headers: {
+          ...COMMON_HEADERS,
+          Accept:
+            'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+        },
+        redirect: 'follow',
+      })
+
+      if (res.ok) {
+        const html = await res.text()
+        // If we got substantial HTML, return it immediately
+        if (html.length > 2000 && !html.includes('Cloudflare') && !html.includes('captcha')) {
+          console.log(`[server-fetch] Direct success: ${html.length} chars`)
+          return { status: 'success', html, source: 'direct' }
+        }
+        console.warn(
+          `[server-fetch] Direct result too small or challenged (${html.length} chars). Falling back to Playwright.`,
+        )
+      } else {
+        console.warn(
+          `[server-fetch] Direct request failed with status: ${res.status}. Falling back to Playwright.`,
+        )
+      }
+    } catch (err) {
+      console.error(`[server-fetch] Direct request error:`, err)
+    }
+
+    // 2. Fallback to Playwright
     let browserInstance: any = null
     try {
-      // Check limits first
-      const limits = await playwright.limits(env.PLAYWRIGHT)
+      try {
+        const limits = await playwright.limits(env.PLAYWRIGHT)
 
-      // If we hit the instance-per-minute limit and no sessions are reusable
-      if (limits.allowedBrowserAcquisitions === 0 && limits.activeSessions.length === 0) {
-        return {
-          status: 'rate-limited',
-          retryAfter: limits.timeUntilNextAllowedBrowserAcquisition || 20000,
-          message: 'Cloudflare rate limit: No new browser instances allowed right now.',
+        if (limits.allowedBrowserAcquisitions === 0 && limits.activeSessions.length === 0) {
+          return {
+            status: 'rate-limited',
+            retryAfter: (limits.timeUntilNextAllowedBrowserAcquisition || 20000) + 2000,
+            message: 'Cloudflare: All browsers busy and rate limit reached for new ones.',
+          }
         }
-      }
-
-      // If concurrency is maxed out, try a quick cleanup
-      if (limits.activeSessions.length >= 3 && limits.allowedBrowserAcquisitions === 0) {
-        console.warn(`[playwright] Max concurrency reached. Cleaning up sessions.`)
-        await cleanupSessions()
+      } catch (err: any) {
+        if (err.message?.includes('Not implemented') || err.code === 405) {
+          console.log('[playwright] limits() not implemented, skipping pre-check')
+        } else {
+          throw err
+        }
       }
 
       const { browser } = await getBrowser()
       browserInstance = browser
 
-      const page = await browser.newPage()
-
-      // Make it look more like a real browser
-      await page.setExtraHTTPHeaders({
-        'Accept-Language': 'en-US,en;q=0.9',
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      })
+      const page = await browserInstance.newPage()
+      await page.setExtraHTTPHeaders(COMMON_HEADERS)
 
       try {
-        // Try navigation with some tolerance
-        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 })
-
-        // Wait for it to settle more naturally
-        try {
-          await page.waitForLoadState('networkidle', { timeout: 10000 })
-        } catch {
-          // Ignore networkidle timeout, we might have content anyway
-        }
-
-        // Specific wait for GitHub/SPA-like sites
-        await page.waitForTimeout(3000)
+        console.log(`[playwright] Navigating: ${url}`)
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 })
+        await page.waitForTimeout(3000) // Wait for hydration
 
         const html = await page.content()
         await page.close()
-        return { status: 'success', html }
+        return { status: 'success', html, source: 'playwright' }
       } finally {
         try {
           if (!page.isClosed()) await page.close()
@@ -129,8 +150,8 @@ export const playwrightForage = createServerFn({ method: 'POST' })
       ) {
         return {
           status: 'rate-limited',
-          retryAfter: 20000,
-          message: 'Rate limit hit during browser acquisition.',
+          retryAfter: 30000,
+          message: 'Rate limit hit during browser operation.',
         }
       }
 

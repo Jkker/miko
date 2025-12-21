@@ -94,7 +94,7 @@ describe('Ingest Logic', () => {
       markdown: '# Hello',
       title: 'Hello World',
       excerpt: 'A greeting',
-      source: 'local',
+      source: 'direct',
     })
 
     // Execute
@@ -129,7 +129,7 @@ describe('Ingest Logic', () => {
       markdown: '# New Content',
       title: 'Hello World',
       excerpt: 'New stuff',
-      source: 'local',
+      source: 'direct',
     })
 
     // Execute
@@ -165,7 +165,7 @@ describe('Ingest Logic', () => {
       markdown: '# Same',
       title: 'Hello World',
       excerpt: '',
-      source: 'local',
+      source: 'direct',
     })
 
     // Execute

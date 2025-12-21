@@ -81,12 +81,12 @@ test.describe('Ingest Page', () => {
     await expect(page.locator('h1')).toContainText(testTitle)
 
     // 3. Go back home
-    await page.click('text=miko') // Click logo to go home
+    await page.click('text=Back') // Click Back button to go home
     await expect(page).toHaveURL('/')
 
     // 4. Verify item is in the list
     await expect(page.locator('text=No items saved yet')).not.toBeVisible()
-    await expect(page.locator(`text=${testTitle}`)).toBeVisible()
+    await expect(page.locator('h2', { hasText: testTitle })).toBeVisible()
   })
 })
 

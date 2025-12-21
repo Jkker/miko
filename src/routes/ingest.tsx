@@ -154,7 +154,7 @@ function IngestRoute() {
             status={
               forageStatus.phase === 'fetching'
                 ? forageStatus.localFetch
-                : forageStatus.phase === 'complete' && forageStatus.source === 'local'
+                : forageStatus.phase === 'complete' && forageStatus.source === 'direct'
                   ? 'success'
                   : forageStatus.phase === 'complete' || forageStatus.phase === 'parsing'
                     ? 'skipped'
@@ -203,7 +203,9 @@ function IngestRoute() {
         {forageStatus.phase === 'complete' && (
           <p className="text-xs text-muted-foreground mt-3 italic">
             Content fetched via{' '}
-            {forageStatus.source === 'local' ? 'direct request' : 'Cloudflare Browser Rendering'}
+            {forageStatus.source === 'direct'
+              ? 'direct server request'
+              : 'Cloudflare Browser Rendering'}
           </p>
         )}
       </div>

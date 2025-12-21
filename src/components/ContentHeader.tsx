@@ -84,9 +84,9 @@ export function ContentHeader({
 
           {title ? (
             <div className="flex-1 min-w-0 pr-1">
-              <p className="text-base font-semibold leading-tight break-words line-clamp-2">
+              <h1 className="text-base font-semibold leading-tight break-words line-clamp-2">
                 {title}
-              </p>
+              </h1>
             </div>
           ) : null}
         </div>

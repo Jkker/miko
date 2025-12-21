@@ -39,7 +39,7 @@ export type ForageStatus =
       detail?: string
     }
   | { phase: 'parsing' }
-  | { phase: 'complete'; source: 'local' | 'playwright' }
+  | { phase: 'complete'; source: 'direct' | 'playwright' }
   | { phase: 'failed'; error: string }
 
 /**
@@ -57,7 +57,7 @@ export interface ForageResult {
 
   excerpt?: string
 
-  source: 'local' | 'playwright'
+  source: 'direct' | 'playwright'
 }
 
 /**
@@ -70,17 +70,15 @@ export const forageWithProgress = createClientOnlyFn(
   async (url: string, onProgress?: (status: ForageStatus) => void): Promise<ForageResult> => {
     const controller = new AbortController()
 
-    let localFetchStatus: 'pending' | 'success' | 'failed' = 'pending'
-
     let playwrightStatus: 'pending' | 'success' | 'failed' = 'pending'
 
-    let source: 'local' | 'playwright' = 'local'
+    let source: 'direct' | 'playwright' = 'direct'
 
     const updateProgress = () => {
       onProgress?.({
         phase: 'fetching',
 
-        localFetch: localFetchStatus,
+        localFetch: 'failed', // Mark client fetch as failed since we skip it
 
         playwright: playwrightStatus,
       })
@@ -89,160 +87,140 @@ export const forageWithProgress = createClientOnlyFn(
     try {
       updateProgress()
 
-      // GitHub and many modern sites block direct fetch or return minimal HTML.
+      // We rely on the server function to try both direct fetch and Playwright fallback.
 
-      // We still try local fetch for speed, but Playwright is our robust fallback.
+      // This avoids CORS issues and minimizes Browser Rendering limit pressure.
 
-      const localFetchPromise = fetch(url, { signal: controller.signal })
+      const result = await playwrightForage({ data: url, signal: controller.signal })
 
-        .then(async (res) => {
-          if (!res.ok) throw new Error(`Client fetch failed with status ${res.status}`)
+      if (result.status === 'success') {
+        console.log(`[forage] Server success via ${result.source} for ${url}`)
 
-          const html = await res.text()
+        playwrightStatus = 'success'
 
-          // If HTML is too short, it might be a challenge page or redirect
+        source = result.source
 
-          if (html.length < 500) throw new Error('Client fetch returned suspiciously small content')
+        updateProgress()
 
-          console.log(`[forage] Local fetch success for ${url} (${html.length} chars)`)
+        const html = result.html
 
-          localFetchStatus = 'success'
+        onProgress?.({ phase: 'parsing' })
 
-          source = 'local'
+        const doc = new DOMParser().parseFromString(html, 'text/html')
 
-          updateProgress()
+        // Remove noise that confuses readability/turndown
 
-          return html
+        const noiseSelectors = [
+          'nav',
+
+          'footer',
+
+          'header',
+
+          'script',
+
+          'style',
+
+          'noscript',
+
+          'iframe',
+
+          '.gh-header-show',
+
+          '.AppHeader',
+
+          '.AppFooter',
+
+          '.v-align-middle',
+        ]
+
+        noiseSelectors.forEach((s) => doc.querySelectorAll(s).forEach((el) => el.remove()))
+
+        // Specific targets for GitHub/shadcn to help Readability
+
+        const contentSelectors = [
+          'article',
+
+          'main',
+
+          '.repository-content',
+
+          '.markdown-body',
+
+          '[role="main"]',
+        ]
+
+        let targetDoc = doc
+
+        for (const selector of contentSelectors) {
+          const found = doc.querySelector(selector)
+
+          if (found && found.textContent && found.textContent.length > 200) {
+            const newDoc = document.implementation.createHTMLDocument(doc.title)
+
+            newDoc.body.innerHTML = found.innerHTML
+
+            targetDoc = newDoc
+
+            break
+          }
+        }
+
+        const reader = new Readability(targetDoc, {
+          charThreshold: 20,
         })
 
-        .catch((error) => {
-          console.warn(`[forage] Local fetch failed for ${url}:`, error.message)
+        const parsed = reader.parse()
 
-          localFetchStatus = 'failed'
+        if (!parsed || !parsed.content) {
+          console.error('[forage] Readability failed to parse content')
 
-          updateProgress()
+          const fallback = doc.querySelector('article') || doc.querySelector('main') || doc.body
 
-          throw error
-        })
+          if (!fallback || !fallback.textContent?.trim()) {
+            throw new Error('Could not extract readable content from this page.')
+          }
 
-      const playwrightPromise = (async () => {
-        const result = await playwrightForage({ data: url, signal: controller.signal })
+          onProgress?.({ phase: 'complete', source })
 
-        if (result.status === 'success') {
-          console.log(`[forage] Playwright success for ${url}`)
+          const title = doc.title || 'Untitled'
 
-          playwrightStatus = 'success'
+          return {
+            content: fallback.innerHTML,
 
-          source = 'playwright'
+            markdown: new TurndownService().turndown(fallback.innerHTML),
 
-          updateProgress()
+            title,
 
-          return result.html
+            source,
+          }
         }
 
-        if (result.status === 'rate-limited') {
-          playwrightStatus = 'failed'
-
-          throw new RateLimitError(result.message, result.retryAfter)
-        }
-
-        playwrightStatus = 'failed'
-
-        throw new Error(result.message)
-      })()
-
-      let html: string
-
-      try {
-        // Try local first, but if it fails, wait for playwright
-
-        html = await localFetchPromise
-
-        controller.abort() // Only abort if local won
-      } catch {
-        // Local failed, wait for playwright
-
-        html = await playwrightPromise
-      }
-
-      onProgress?.({ phase: 'parsing' })
-
-      const doc = new DOMParser().parseFromString(html, 'text/html')
-
-      // Remove noise that confuses readability/turndown
-      const noiseSelectors = [
-        'nav',
-        'footer',
-        'header',
-        'script',
-        'style',
-        'noscript',
-        'iframe',
-        '.gh-header-show',
-        '.AppHeader',
-        '.AppFooter',
-        '.v-align-middle', // Often used for icons/badges in GH
-      ]
-      noiseSelectors.forEach((s) => doc.querySelectorAll(s).forEach((el) => el.remove()))
-
-      // Specific targets for GitHub/shadcn to help Readability
-      const contentSelectors = [
-        'article',
-        'main',
-        '.repository-content',
-        '.markdown-body',
-        '[role="main"]',
-      ]
-
-      let targetDoc = doc
-      for (const selector of contentSelectors) {
-        const found = doc.querySelector(selector)
-        if (found && found.textContent && found.textContent.length > 200) {
-          // If we find a strong content signal, we can prune the doc to just that
-          // create a new doc from the found element to isolate content
-          const newDoc = document.implementation.createHTMLDocument(doc.title)
-          newDoc.body.innerHTML = found.innerHTML
-          targetDoc = newDoc
-          break
-        }
-      }
-
-      // Readability usually handles the rest
-      const reader = new Readability(targetDoc, {
-        charThreshold: 20,
-      })
-      const result = reader.parse()
-      if (!result || !result.content) {
-        console.error('[forage] Readability failed to parse content')
-
-        // Fallback: if readability fails, try to just take the main content or body
-        const fallback = doc.querySelector('article') || doc.querySelector('main') || doc.body
-        if (!fallback || !fallback.textContent?.trim()) {
-          throw new Error('Could not extract readable content from this page.')
-        }
+        const { content, title: parsedTitle, excerpt: parsedExcerpt } = parsed
 
         onProgress?.({ phase: 'complete', source })
 
-        const title = doc.title || 'Untitled'
         return {
-          content: fallback.innerHTML,
-          markdown: new TurndownService().turndown(fallback.innerHTML),
-          title,
+          content,
+
+          markdown: new TurndownService().turndown(content),
+
+          title: parsedTitle ?? undefined,
+
+          excerpt: parsedExcerpt ?? undefined,
+
           source,
         }
       }
 
-      const { content, title: parsedTitle, excerpt: parsedExcerpt } = result
+      if (result.status === 'rate-limited') {
+        playwrightStatus = 'failed'
 
-      onProgress?.({ phase: 'complete', source })
-
-      return {
-        content,
-        markdown: new TurndownService().turndown(content),
-        title: parsedTitle ?? undefined,
-        excerpt: parsedExcerpt ?? undefined,
-        source,
+        throw new RateLimitError(result.message, result.retryAfter)
       }
+
+      playwrightStatus = 'failed'
+      throw new Error(result.message)
     } catch (error) {
       controller.abort()
       const message = getErrorMessage(error, url)
