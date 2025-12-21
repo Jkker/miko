@@ -7,13 +7,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import { Content } from '@/components/Content'
-import { commands, queries } from '@/lib/db'
-import { useState, useEffect, useRef } from 'react'
+import { commands, allTagsQuery } from '@/lib/db'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { ContentHeader } from '@/components/ContentHeader'
 import { TagSelect } from '@/components/ui/tag-select'
 import { type ForageStatus } from '@/lib/forage'
 import { cn, normalizeUrl } from '@/lib/utils'
 import { Loader2, Check, X, Globe, Server, FileText, Link2 } from 'lucide-react'
+import { useLiveQuery } from '@tanstack/react-db'
 
 /** Reusable home link button */
 function GoHomeButton({ variant = 'outline' }: { variant?: 'outline' | 'default' }) {
@@ -41,13 +42,12 @@ function IngestRoute() {
   const { view, url: rawUrl, text, title } = search
 
   // Normalize the URL (add protocol if missing)
-  const normalizedUrl = rawUrl ? normalizeUrl(rawUrl) : null
+  const normalizedUrl = normalizeUrl(rawUrl || text || '')
   const hasValidInput = normalizedUrl || text
 
   const [isDeleted, setIsDeleted] = useState(false)
   const [forageStatus, setForageStatus] = useState<ForageStatus>({ phase: 'idle' })
   const [tags, setTags] = useState<string[]>([])
-  const [availableTags, setAvailableTags] = useState<string[]>([])
   const [showTagEditor, setShowTagEditor] = useState(false)
   const [manualUrl, setManualUrl] = useState('')
   const urlInputRef = useRef<HTMLInputElement>(null)
@@ -59,10 +59,19 @@ function IngestRoute() {
     ...(title ? { title } : {}),
   }
 
-  // Fetch available tags
-  useEffect(() => {
-    void queries.getAllTags().then(setAvailableTags)
-  }, [])
+  // Fetch available tags using live query
+  const { data: tagsData } = useLiveQuery(allTagsQuery)
+  const availableTags = useMemo(() => {
+    const tagSet = new Set<string>()
+    for (const item of tagsData) {
+      if (item.tags) {
+        for (const tag of item.tags) {
+          tagSet.add(tag)
+        }
+      }
+    }
+    return Array.from(tagSet).sort()
+  }, [tagsData])
 
   // Check clipboard for URL on mount if no input provided
   useEffect(() => {

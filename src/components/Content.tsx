@@ -26,7 +26,7 @@ export function Content({
   }
 
   return (
-    <Card className="w-full max-w-5xl mx-auto h-[calc(100vh-8rem)] flex flex-col overflow-hidden bg-background border-border shadow-sm">
+    <Card className="w-full max-w-5xl mx-auto h-full flex flex-col overflow-hidden bg-background border-border shadow-sm">
       {view === 'markdown' ? (
         <CardContent className="bg-muted/30 p-0 flex-1 min-h-0 relative">
           <div className="absolute inset-0 overflow-auto p-6 md:p-10">
