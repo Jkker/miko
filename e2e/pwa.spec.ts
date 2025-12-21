@@ -13,15 +13,8 @@ test.describe('PWA', () => {
     await page.goto('/')
 
     // Wait for Service Worker to be ready
-    const isServiceWorkerReady = await page.evaluate(async () => {
-      if (!('serviceWorker' in navigator)) return false
-      const registration = await navigator.serviceWorker.ready
-      return !!registration.active
-    })
-
-    // We just check if it registers, 'ready' might take time or fail if file missing
-    // So checking controller or registration is better for initial check
     const registrations = await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return 0
       const regs = await navigator.serviceWorker.getRegistrations()
       return regs.length
     })

@@ -58,7 +58,7 @@ function ItemRoute() {
   if (!item) return <div className="p-8 text-center text-gray-500">Item not found</div>
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-20 flex flex-col">
       <ContentHeader
         {...item}
         view={view}
@@ -69,8 +69,8 @@ function ItemRoute() {
           </Button>
         }
       />
-      <main className="p-4 md:p-8">
-        <div className="max-w-4xl mx-auto mb-4">
+      <main className="flex-1 p-4 md:p-8 space-y-4">
+        <div className="max-w-4xl mx-auto">
           <div className="p-4 bg-card rounded-lg border">
             <label className="text-sm font-medium mb-2 block">Tags</label>
             <TagSelect

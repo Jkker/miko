@@ -14,6 +14,8 @@ export function normalizeUrl(input: string): string | null {
 
   let url = input.trim()
 
+  if (/\s/.test(url)) return null
+
   // If no protocol, add https://
   if (!url.match(/^[a-z][a-z0-9+.-]*:\/\//i)) {
     url = `https://${url}`
