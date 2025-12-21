@@ -50,19 +50,23 @@ export const forageWithProgress = createClientOnlyFn(
     try {
       updateProgress()
 
-      // Race between local fetch and playwright
+      // GitHub and many modern sites block direct fetch or return minimal HTML.
+      // We still try local fetch for speed, but Playwright is our robust fallback.
       const localFetchPromise = fetch(url, { signal: controller.signal })
-        .then((res) => {
-          if (!res.ok) throw new Error('Client fetch failed')
-          return res.text()
-        })
-        .then((html) => {
+        .then(async (res) => {
+          if (!res.ok) throw new Error(`Client fetch failed with status ${res.status}`)
+          const html = await res.text()
+          // If HTML is too short, it might be a challenge page or redirect
+          if (html.length < 500) throw new Error('Client fetch returned suspiciously small content')
+
+          console.log(`[forage] Local fetch success for ${url} (${html.length} chars)`)
           localFetchStatus = 'success'
           source = 'local'
           updateProgress()
           return html
         })
         .catch((error) => {
+          console.warn(`[forage] Local fetch failed for ${url}:`, error.message)
           localFetchStatus = 'failed'
           updateProgress()
           throw error
@@ -70,31 +74,42 @@ export const forageWithProgress = createClientOnlyFn(
 
       const playwrightPromise = playwrightForage({ data: url, signal: controller.signal })
         .then((html) => {
+          console.log(`[forage] Playwright fetch success for ${url} (${html.length} chars)`)
           playwrightStatus = 'success'
           source = 'playwright'
           updateProgress()
           return html
         })
         .catch((error) => {
+          console.warn(`[forage] Playwright fetch failed for ${url}:`, error)
           playwrightStatus = 'failed'
           updateProgress()
           throw error
         })
 
-      const html = await Promise.any([localFetchPromise, playwrightPromise])
-      controller.abort()
+      let html: string
+      try {
+        // Try local first, but if it fails, wait for playwright
+        html = await localFetchPromise
+        controller.abort() // Only abort if local won
+      } catch {
+        // Local failed, wait for playwright
+        html = await playwrightPromise
+      }
 
       onProgress?.({ phase: 'parsing' })
 
       const doc = new DOMParser().parseFromString(html, 'text/html')
-      const {
-        textContent: _,
-        content,
-        title: parsedTitle,
-        excerpt: parsedExcerpt,
-      } = new Readability(doc).parse() || {}
 
-      if (!content) throw new Error('Failed to parse article')
+      // Basic cleanup for GitHub specifically if needed, but Readability usually handles it
+      const result = new Readability(doc).parse()
+
+      if (!result || !result.content) {
+        console.error('[forage] Readability failed to parse content')
+        throw new Error('Failed to parse article')
+      }
+
+      const { content, title: parsedTitle, excerpt: parsedExcerpt } = result
 
       onProgress?.({ phase: 'complete', source })
 
