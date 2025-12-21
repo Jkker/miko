@@ -139,50 +139,47 @@ Before submitting any code:
 
 ### Running Dev Server
 
-The app uses Wrangler to serve pre-built assets. **Always rebuild before running dev.**
+Use Vite's dev server for development with Hot Module Replacement (HMR):
 
 ```bash
-pnpm build && pnpm dev
+pnpm dev
 ```
 
-**Best practices for background tasks:**
-
-1. **Use Bash mode with `!` prefix** for quick commands that keep output in context:
-
-   ```
-   ! pnpm build && pnpm dev
-   ```
-
-2. **Press `Ctrl+B` to background** long-running processes like dev servers
-   - For tmux users: press `Ctrl+B` twice (tmux prefix conflict)
-
-3. **Avoid repeatedly starting dev servers** - check if one is already running:
-
-   ```bash
-   lsof -ti:3000  # Check if port 3000 is in use
-   ```
-
-4. **Kill existing server before restart:**
-   ```bash
-   lsof -ti:3000 | xargs -r kill -9
-   ```
+This starts Vite on port 3000 with instant updates - no manual rebuilds needed.
 
 ### Build & Deploy
 
-| Command          | Description                               |
-| ---------------- | ----------------------------------------- |
-| `pnpm build`     | Build client and server bundles           |
-| `pnpm dev`       | Run local Wrangler dev server (port 3000) |
-| `pnpm deploy`    | Build + deploy to Cloudflare Workers      |
-| `pnpm typecheck` | Run TypeScript type checking              |
-| `pnpm lint`      | Run oxlint with type-aware rules          |
+| Command             | Description                                      |
+| ------------------- | ------------------------------------------------ |
+| `pnpm dev`          | Start Vite dev server with HMR (port 3000)       |
+| `pnpm build`        | Build client and server bundles                  |
+| `pnpm preview`      | Build + preview production build locally         |
+| `pnpm wrangler:dev` | Build + run Wrangler dev (tests Worker bindings) |
+| `pnpm deploy`       | Build + deploy to Cloudflare Workers             |
+| `pnpm typecheck`    | Run TypeScript type checking                     |
+| `pnpm lint`         | Run oxlint with type-aware rules                 |
+
+**When to use each:**
+
+- `pnpm dev` - **Default for development**. HMR, fast refresh, no build step
+- `pnpm wrangler:dev` - Test Cloudflare Worker bindings locally (e.g., Playwright)
+- `pnpm preview` - Test production build before deploying
+- `pnpm deploy` - Deploy to Cloudflare Workers (faster than GitHub CI/CD)
 
 **Deployment notes:**
 
-- **Local build is faster** than GitHub-triggered deployments
-- Use `pnpm deploy` for quick iterations
+- **Local deploy is faster** than GitHub-triggered deployments
 - **Do NOT push to GitHub** unless explicitly requested (triggers CI/CD build)
-- Wrangler config: `wrangler.jsonc` (redirected to `dist/server/wrangler.json` after build)
+- Wrangler config: `wrangler.jsonc`
+
+### Background Tasks
+
+When running dev servers in Claude Code:
+
+1. **Use `!` prefix** for Bash mode: `! pnpm dev`
+2. **Press `Ctrl+B`** to background (tmux: press twice)
+3. **Check port usage:** `lsof -ti:3000`
+4. **Kill existing server:** `lsof -ti:3000 | xargs -r kill -9`
 
 ### Committing Changes
 
