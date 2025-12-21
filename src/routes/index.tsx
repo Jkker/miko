@@ -1,25 +1,25 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState, useDeferredValue, useMemo } from 'react'
 import { useLiveQuery } from '@tanstack/react-db'
-import { collection, commands, type Item } from '@/lib/db'
-import { cn } from '@/lib/utils'
+import { collection, commands, type Item } from '#/lib/db'
+import { cn } from '#/lib/utils'
 import {
   createSearchIndex,
   searchItems,
   highlightText,
   getMatchIndices,
   type SearchResult,
-} from '@/lib/search'
-import { HighlightedText } from '@/components/HighlightedText'
-import { TagFilter, extractTags } from '@/components/TagFilter'
-import { TagEditButton } from '@/components/ui/tag-select'
-import { InstallPWA } from '@/components/InstallPWA'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
+} from '#/lib/search'
+import { HighlightedText } from '#/components/HighlightedText'
+import { TagFilter, extractTags } from '#/components/TagFilter'
+import { TagEditButton } from '#/components/ui/tag-select'
+import { InstallPWA } from '#/components/InstallPWA'
+import { Badge } from '#/components/ui/badge'
+import { Input } from '#/components/ui/input'
+import { Button } from '#/components/ui/button'
 import { Search, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { ThemeToggle } from '@/components/ThemeToggle'
+import { ThemeToggle } from '#/components/ThemeToggle'
 
 export const Route = createFileRoute('/')({ component: Home })
 

@@ -1,10 +1,10 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { ChevronLeft, FileText, Globe, ExternalLink } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-import { ThemeToggle } from '@/components/ThemeToggle'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Button } from '#/components/ui/button'
+import { cn } from '#/lib/utils'
+import { ThemeToggle } from '#/components/ThemeToggle'
+import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 
 export function ContentHeader({
   title,
@@ -97,19 +97,15 @@ export function ContentHeader({
             <ThemeToggle />
             <Tabs
               value={view ?? 'html'}
-              onValueChange={(next: 'html' | 'markdown') =>
-                navigate({
+              onValueChange={(next) => {
+                void navigate({
                   to: '.',
-                  search: (prev) => ({ ...prev, view: next }),
+                  search: (prev) => ({ ...prev, view: next as 'html' | 'markdown' }),
                 })
-              }
+              }}
             >
               <TabsList className="bg-muted/70 dark:bg-muted/40">
-                <TabsTrigger
-                  value="html"
-                  title="HTML view"
-                  className="gap-1.5 px-2.5 sm:px-3"
-                >
+                <TabsTrigger value="html" title="HTML view" className="gap-1.5 px-2.5 sm:px-3">
                   <Globe className="size-4" />
                   <span className="hidden sm:inline">HTML</span>
                 </TabsTrigger>

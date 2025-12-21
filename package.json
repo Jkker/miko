@@ -2,6 +2,9 @@
   "name": "miko",
   "private": true,
   "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
   "scripts": {
     "dev": "vite dev --port 3000",
     "build": "vite build",
@@ -72,7 +75,6 @@
     "simple-git-hooks": "^2.13.1",
     "typescript": "^5.9.3",
     "vite": "8.0.0-beta.3",
-    "vite-tsconfig-paths": "^6.0.3",
     "vitest": "^4.0.16",
     "wrangler": "^4.56.0"
   },

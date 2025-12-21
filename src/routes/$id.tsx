@@ -1,12 +1,12 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useLiveQuery, eq } from '@tanstack/react-db'
-import { collection, commands, allTagsQuery } from '@/lib/db'
-import { Content } from '@/components/Content'
+import { collection, commands, allTagsQuery } from '#/lib/db'
+import { Content } from '#/components/Content'
 import { type } from 'arktype'
-import { ContentHeader } from '@/components/ContentHeader'
-import { Button } from '@/components/ui/button'
-import { TagSelect } from '@/components/ui/tag-select'
-import { collectAvailableTags } from '@/lib/tags'
+import { ContentHeader } from '#/components/ContentHeader'
+import { Button } from '#/components/ui/button'
+import { TagSelect } from '#/components/ui/tag-select'
+import { collectAvailableTags } from '#/lib/tags'
 import { toast } from 'sonner'
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
@@ -71,9 +71,7 @@ function ItemRoute() {
             title="Delete article"
           >
             <Trash2 className="size-4" />
-            <span className="ml-1 hidden sm:inline">
-              {isDeleting ? 'Deleting...' : 'Delete'}
-            </span>
+            <span className="ml-1 hidden sm:inline">{isDeleting ? 'Deleting...' : 'Delete'}</span>
           </Button>
         }
       />
