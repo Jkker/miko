@@ -37,38 +37,51 @@ const COMMON_HEADERS = {
 // Browser instance pool for reuse
 let browserInstance: PatchrightBrowser | null = null
 let browserLastUsed = 0
+let browserLock: Promise<void> = Promise.resolve()
 const BROWSER_IDLE_TIMEOUT = 5 * 60 * 1000 // 5 minutes
 
 /**
- * Get or create a browser instance
+ * Get or create a browser instance with proper locking
  */
 async function getBrowser(): Promise<PatchrightBrowser> {
-  const patchright = await getPatchright()
+  // Wait for any pending browser operations
+  await browserLock
 
-  // Close idle browser
-  if (browserInstance && Date.now() - browserLastUsed > BROWSER_IDLE_TIMEOUT) {
-    try {
-      await browserInstance.close()
-    } catch {
-      // Ignore close errors
+  let lockResolve: () => void = () => {}
+  browserLock = new Promise<void>((resolve) => {
+    lockResolve = resolve
+  })
+
+  try {
+    const patchright = await getPatchright()
+
+    // Close idle browser
+    if (browserInstance && Date.now() - browserLastUsed > BROWSER_IDLE_TIMEOUT) {
+      try {
+        await browserInstance.close()
+      } catch {
+        // Ignore close errors
+      }
+      browserInstance = null
     }
-    browserInstance = null
-  }
 
-  if (!browserInstance) {
-    browserInstance = await patchright.chromium.launch({
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-gpu',
-      ],
-    })
-  }
+    if (!browserInstance) {
+      browserInstance = await patchright.chromium.launch({
+        headless: true,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-gpu',
+        ],
+      })
+    }
 
-  browserLastUsed = Date.now()
-  return browserInstance
+    browserLastUsed = Date.now()
+    return browserInstance
+  } finally {
+    lockResolve()
+  }
 }
 
 /**
