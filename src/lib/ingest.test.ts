@@ -19,6 +19,21 @@ vi.mock('./forage', () => ({
   forageWithProgress: vi.fn(),
 }))
 
+const createItem = (overrides: Partial<Item> = {}): Item => ({
+  id: 'hello-world',
+  html: '<p>Old Content</p>',
+  markdown: 'Old Content',
+  title: 'Hello World',
+  url: 'http://example.com',
+  excerpt: '',
+  fetchedAt: Date.now(),
+  createdAt: Date.now(),
+  status: 'saved',
+  tags: [],
+  category: 'unknown',
+  ...overrides,
+})
+
 describe('Logic: slugify', () => {
   it('should slugify correctly', () => {
     expect(slugify('Hello World')).toBe('hello-world')
@@ -109,6 +124,34 @@ describe('Ingest Logic', () => {
         id: 'hello-world',
         title: 'Hello World',
         fetchedAt: new Date('2025-01-01T12:00:00Z').getTime(),
+        status: 'saved',
+        category: 'unknown',
+        tags: [],
+      }),
+    )
+  })
+
+  it('should ingest raw text without fetching', async () => {
+    const now = Date.now()
+    const mockIds = new Set<string>()
+    vi.mocked(db.queries.getAllIds).mockResolvedValue(mockIds)
+    vi.mocked(db.queries.getItemById).mockResolvedValue(null)
+
+    const result = await ingest({ text: 'Local note', title: 'Local Note' })
+
+    expect(forage.forageWithProgress).not.toHaveBeenCalled()
+    expect(result).toMatchObject({
+      id: 'local-note',
+      title: 'Local Note',
+      markdown: 'Local note',
+    })
+    expect(db.commands.saveItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'local-note',
+        markdown: 'Local note',
+        fetchedAt: now,
+        category: 'unknown',
+        status: 'saved',
       }),
     )
   })
@@ -118,15 +161,9 @@ describe('Ingest Logic', () => {
     // Setup
     const mockIds = new Set(['hello-world'])
     vi.mocked(db.queries.getAllIds).mockResolvedValue(mockIds)
-    vi.mocked(db.queries.getItemById).mockResolvedValue({
-      id: 'hello-world',
-      html: '<p>Old Content</p>',
-      markdown: 'Old Content',
-      title: 'Hello World',
-      url: 'http://example.com',
-      excerpt: '',
-      createdAt: Date.now(),
-    } as unknown as Item)
+    vi.mocked(db.queries.getItemById).mockResolvedValue(
+      createItem({ markdown: 'Old Content', html: '<p>Old Content</p>' }),
+    )
 
     vi.mocked(forage.forageWithProgress).mockResolvedValue({
       content: '<h1>New Content</h1>',
@@ -157,15 +194,9 @@ describe('Ingest Logic', () => {
     // Setup
     const mockIds = new Set(['hello-world'])
     vi.mocked(db.queries.getAllIds).mockResolvedValue(mockIds)
-    vi.mocked(db.queries.getItemById).mockResolvedValue({
-      id: 'hello-world',
-      html: '<h1>Same</h1>',
-      markdown: '# Same',
-      title: 'Hello World',
-      url: 'http://example.com',
-      excerpt: '',
-      createdAt: Date.now(),
-    } as unknown as Item)
+    vi.mocked(db.queries.getItemById).mockResolvedValue(
+      createItem({ markdown: '# Same', html: '<h1>Same</h1>' }),
+    )
 
     vi.mocked(forage.forageWithProgress).mockResolvedValue({
       content: '<h1>Same</h1>',
