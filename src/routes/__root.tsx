@@ -5,6 +5,7 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import css from '../styles.css?url'
+import swUrl from '../sw.ts?worker&url'
 
 const queryClient = new QueryClient()
 
@@ -52,7 +53,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             __html: `
               if ('serviceWorker' in navigator) {
                 window.addEventListener('load', () => {
-                  navigator.serviceWorker.register('/sw.js');
+                  navigator.serviceWorker.register('${swUrl}', { type: 'module' });
                 });
               }
             `,

@@ -5,54 +5,10 @@ import viteReact from '@vitejs/plugin-react'
 import viteTsConfigPaths from 'vite-tsconfig-paths'
 import tailwindcss from '@tailwindcss/vite'
 import BabelPluginReactCompiler from 'babel-plugin-react-compiler'
-import { VitePWA } from 'vite-plugin-pwa'
 import { cloudflare } from '@cloudflare/vite-plugin'
 
 export default defineConfig({
   plugins: [
-    VitePWA({
-      strategies: 'injectManifest',
-      srcDir: 'src',
-      filename: 'sw.ts',
-      outDir: 'dist/client',
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
-      includeAssets: ['favicon.ico', 'favicon.png', 'favicon.webp'],
-      manifest: {
-        name: 'miko',
-        short_name: 'miko',
-        description: 'Read it later, everywhere.',
-        theme_color: '#ED9E77',
-        background_color: '#ffffff',
-        icons: [
-          { src: '/favicon.ico', sizes: '64x64 32x32 16x16', type: 'image/x-icon' },
-          { src: '/favicon.png', sizes: '512x512', type: 'image/png' },
-          { src: '/favicon.png', sizes: '192x192', type: 'image/png' },
-          { src: '/favicon.webp', sizes: '512x512', type: 'image/webp', purpose: 'maskable' },
-        ],
-        start_url: '/',
-        scope: '/',
-        display: 'standalone',
-        orientation: 'portrait-primary',
-        share_target: {
-          action: '/ingest',
-          method: 'GET',
-          params: {
-            title: 'title',
-            text: 'text',
-            url: 'url',
-          },
-        },
-      },
-      injectManifest: {
-        globPatterns: ['**/*.{js,css,html,ico,png,webp,woff2}'],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-      },
-      devOptions: {
-        enabled: true,
-        type: 'module',
-      },
-    }),
     process.env.VITEST ? undefined : cloudflare({ viteEnvironment: { name: 'ssr' } }),
     devtools(),
     viteTsConfigPaths({ projects: ['./tsconfig.json'] }),
