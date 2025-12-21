@@ -98,6 +98,7 @@ async function raceForSuccess(promises: Array<Promise<ForageResult>>): Promise<F
         .then((result) => {
           if (result.status === 'success') {
             resolve(result)
+            return result
           } else {
             pendingCount--
             errors.push(new Error(result.error || 'Unknown error'))
@@ -109,6 +110,7 @@ async function raceForSuccess(promises: Array<Promise<ForageResult>>): Promise<F
                 ),
               )
             }
+            return result
           }
         })
         .catch((error: Error) => {
@@ -122,6 +124,7 @@ async function raceForSuccess(promises: Array<Promise<ForageResult>>): Promise<F
               ),
             )
           }
+          return undefined
         })
     }
   })

@@ -1,4 +1,86 @@
-## Core Technology Stack
+# Instructions
+
+- Conciseness: Be extremely concise. Sacrifice grammar for brevity if needed.
+
+## MCP Tools
+
+- Context7: Use for up-to-date documentation lookups. Query before implementing unfamiliar APIs.
+- Playwright: Use for browser automation, E2E testing, and visual testing.
+
+## Development Standards
+
+- DRY: No code duplication. Extract shared logic.
+
+React 19 & React Compiler
+
+- Rely on the React Compiler; manual memoization via `useMemo`, `useCallback`, or `React.memo` prohibited unless necessary.
+- Components: Functional components only. No `React.FC`.
+- Hooks: Use named imports (`import { useState } from 'react'`).
+- Use `pnpx shadcn` to add new components from shadcn/ui.
+- Never derive state in `useEffect`; compute directly during render.
+
+Routing (TanStack Router)
+
+- File-Based: Routes live in `src/routes/`.
+- Definition: Use `createFileRoute`.
+- Navigation: Use `<Link>` component and type-safe `useParams`.
+- Loaders: Use route loaders for data preloading.
+
+Data Fetching (TanStack Query)
+
+- Server State: Use `useQuery` / `useMutation`.
+- No useEffect: Do NOT fetch data in `useEffect`.
+
+State Management (Zustand)
+
+- Define stores with strict interfaces.
+- Declare store mutations outside of the store. Call store.setState() if only used sparingly.
+
+Styling (Tailwind CSS 4)
+
+- Engine: Tailwind CSS 4 (CSS-first configuration).
+- Usage: Utility classes in JSX.
+- Conditional: Use `cn()` utility (clsx + tailwind-merge).
+- Variants: Use `cva` (Class Variance Authority) for component variants.
+- Icons: Lucide
+
+Forms
+
+- Library: React Hook Form.
+- Validation: Arktype
+
+Testing (Vitest)
+
+- Use `@testing-library/react` for UI testing.
+- Use `toMatchInlineSnapshot()` for snapshot testing.
+
+TypeScript Guidelines
+
+- Adopt DRY principles; avoid code duplication. Use type inference where possible.
+- Enforce strict type safety; usage of `any`, `as unknown`, or `@ts-ignore` prohibited.
+- Types: Prefer `interface` for objects, `type` for unions/primitives.
+- Immutability: Use `.toSorted()`, `.toSpliced()`, `.with()`.
+- Nullish: Use `??`, `?.`.
+- Async: Always `async`/`await`. Handle errors with `try/catch`.
+- Generics: Use rigorous generics for reusable functions.
+- Const Assertions: Use `as const` for literal arrays/objects.
+- Utilize Arktype for runtime schemas, specifically for search params and API responses.
+
+Workflow Commands
+
+- Add Dep: `pnpm add <pkg> -F <app>`
+- Run: `pnpm nx run <project>:<target>`
+- Lint: `pnpm lint` (Oxlint/ESLint)
+- Test: `pnpm test`
+- Build: `pnpm -F <app> build`
+
+Documentation (TSDoc)
+
+- Focus: Explain _why_ and _how_, not _what_.
+- Tags: `@remarks`, `@example`, `@see`.
+- No Redundancy: never restate types in comments.
+
+## Tech Stack
 
 | Category        | Technology             |
 | --------------- | ---------------------- |
@@ -13,68 +95,26 @@
 | Testing         | Vitest + Playwright    |
 | Package Manager | pnpm                   |
 
-## Development Standards
+## Workflow
 
-### References
+- Plan:
+  1. Clarify user intent
+  2. Look up docs with context7
+  3. Go through relevant code
+  4. Create detailed todos
 
-- Always lookup docs with context7 when in doubt.
+- Implement:
+  1. Write code adhering to standards
+  2. Run `pnpm lint` and `CI=1 pnpm test`
+  3. Verify changes with playwright MCP if applicable
 
-### TypeScript & Code Quality
+- Review:
+  1. Review code changes against todos
+  2. Self-review code for standards compliance
+  3. Address any issues found
 
-- Adopt DRY principles; avoid code duplication. Use type inference where possible.
-- Enforce strict type safety; usage of `any`, `as unknown`, or `@ts-ignore` prohibited.
-- Utilize **Arktype** for runtime schemas, specifically for search params and API responses.
-- Apply modern immutable array methods: `.toSorted()`, `.toSpliced()`, `.with()`.
-- Use `as const` for literal arrays and objects to narrow types.
-- Use standard named imports for hooks.
-
-### React
-
-- Rely on the React Compiler; manual memoization via `useMemo`, `useCallback`, or `React.memo` prohibited unless necessary.
-- Define components as functions only; do not use `React.FC`.
-
-### Routing (TanStack Router)
-
-- Define routes using `createFileRoute` within `src/routes/`.
-- Implement data preloading via the `loader` property in route definitions.
-- Perform navigation using the `<Link>` component and type-safe `useParams`.
-
-### Data Management
-
-- Manage server state via **TanStack Query** (`useQuery`, `useMutation`).
-- Construct query keys as structured arrays: `['entity', id, { ...params }]`.
-- Abstract RxDB interactions through `src/lib/db.ts` (queries and commands).
-- Data fetching within `useEffect` is prohibited.
-
-### State Management
-
-- Use **Zustand** for global state.
-- Define stores with strict interfaces.
-- Declare store mutations outside of the store. Call store.setState() if only used sparingly.
-
-### Styling
-
-- Use **Tailwind CSS 4** utility classes directly in JSX.
-- Manage conditional class merging with the `cn()` utility.
-- Define component variants using `cva` (Class Variance Authority).
-- Import tree-shakable components from `@talech/ui`.
-- Use **Lucide** for iconography.
-
-### Testing
-
-- Vitest runs in browser mode (Playwright).
-- Use `@testing-library/react` for UI testing.
-- Use `toMatchInlineSnapshot()` for snapshot testing.
-
-### Documentation (TSDoc)
-
-- Focus documentation on the implementation reasoning (why) and usage (how).
-- Use tags: `@remarks`, `@example`, `@see`.
-- Avoid redundant type restatements in comments.
-
-### Feature Implementation Flow
-
-1. **Analyze**: Review `src/routes` and `src/lib/db.ts` types.
-2. **Plan**: Define required Arktype validators or RxDB schema changes.
-3. **Implement**: Update Shadcn patterns, add routes/loaders, and integrate `useQuery`/mutations.
-4. **Verify**: Confirm strict type checks pass.
+- Report:
+  1. Prepare artifact/demo if needed
+  2. Summarize changes made
+  3. Commit with clear message
+  4. Push and create PR if requested

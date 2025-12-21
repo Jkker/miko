@@ -116,7 +116,7 @@ function SettingsPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
         <div className="max-w-4xl mx-auto flex items-center gap-4 p-4">
           <Button variant="ghost" size="icon" asChild>
             <Link to="/">
@@ -181,9 +181,18 @@ function SettingsPage() {
                 <label className="text-sm font-medium">Provider Type</label>
                 <select
                   value={newProvider.type}
-                  onChange={(e) =>
-                    setNewProvider((p) => ({ ...p, type: e.target.value as ProviderType }))
-                  }
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                    const v = e.target.value
+                    if (
+                      v === 'patchright' ||
+                      v === 'browserless' ||
+                      v === 'firecrawl' ||
+                      v === 'cors-proxy' ||
+                      v === 'direct'
+                    ) {
+                      setNewProvider((p) => ({ ...p, type: v as ProviderType }))
+                    }
+                  }}
                   className="w-full p-2 border rounded bg-background"
                 >
                   <option value="patchright">Patchright Server</option>

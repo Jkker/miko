@@ -24,10 +24,16 @@ export function InstallPWA() {
       return
     }
 
+    function isBeforeInstallPromptEvent(ev: Event): ev is BeforeInstallPromptEvent {
+      return 'prompt' in ev
+    }
+
     const handler = (e: Event) => {
       console.log('[InstallPWA] beforeinstallprompt event fired!', e)
       e.preventDefault()
-      setDeferredPrompt(e as BeforeInstallPromptEvent)
+      if (isBeforeInstallPromptEvent(e)) {
+        setDeferredPrompt(e)
+      }
     }
 
     window.addEventListener('beforeinstallprompt', handler)

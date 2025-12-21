@@ -27,7 +27,8 @@ const applyTheme = (theme: Theme) => {
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
     if (typeof window === 'undefined') return 'light'
-    const stored = localStorage.getItem(STORAGE_KEY) as Theme | null
+    const raw = localStorage.getItem(STORAGE_KEY)
+    const stored = raw === 'light' || raw === 'dark' ? (raw as Theme) : null
     return stored ?? getSystemTheme()
   })
 
@@ -38,7 +39,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const handler = () => {
-      const stored = localStorage.getItem(STORAGE_KEY) as Theme | null
+      const raw = localStorage.getItem(STORAGE_KEY)
+      const stored = raw === 'light' || raw === 'dark' ? (raw as Theme) : null
       if (!stored) {
         setThemeState(getSystemTheme())
       }

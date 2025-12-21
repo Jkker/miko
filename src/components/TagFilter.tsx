@@ -87,5 +87,5 @@ export function extractTags(items: Array<{ tags?: string[] }>): string[] {
       }
     }
   }
-  return Array.from(tagSet).sort()
+  return Array.from(tagSet).toSorted()
 }

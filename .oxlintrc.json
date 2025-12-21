@@ -11,7 +11,10 @@
     "react-perf",
     "eslint"
   ],
-  "categories": {},
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
   "env": {
     "builtin": true,
     "es2026": true,
@@ -29,7 +32,9 @@
       }
     ],
     "import-x/no-empty-named-blocks": "warn",
-    "import-x/no-cycle": "error"
+    "import-x/no-cycle": "error",
+    "typescript/no-explicit-any": "error",
+    "react-in-jsx-scope": "off"
   },
   "jsPlugins": [],
   "settings": {
@@ -39,6 +44,7 @@
       "attributes": {}
     },
     "react": {
+      "version": "detect",
       "formComponents": [],
       "linkComponents": ["Link"]
     },

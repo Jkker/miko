@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as db from './db'
+import type { Item } from './db'
 import * as forage from './forage'
 import { ingest, generateRobustSlug, slugify } from './ingest'
 
@@ -123,7 +124,9 @@ describe('Ingest Logic', () => {
       markdown: 'Old Content',
       title: 'Hello World',
       url: 'http://example.com',
-    } as any)
+      excerpt: '',
+      createdAt: Date.now(),
+    } as unknown as Item)
 
     vi.mocked(forage.forageWithProgress).mockResolvedValue({
       content: '<h1>New Content</h1>',
@@ -160,7 +163,9 @@ describe('Ingest Logic', () => {
       markdown: '# Same',
       title: 'Hello World',
       url: 'http://example.com',
-    } as any)
+      excerpt: '',
+      createdAt: Date.now(),
+    } as unknown as Item)
 
     vi.mocked(forage.forageWithProgress).mockResolvedValue({
       content: '<h1>Same</h1>',

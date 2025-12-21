@@ -68,11 +68,22 @@ export function searchItems(fuse: Fuse<Item>, query: string): SearchResult<Item>
  * Transform Fuse result to our SearchResult format
  */
 function transformResult(result: FuseResult<Item>): SearchResult<Item> {
-  const matches: HighlightMatch[] = (result.matches ?? []).map((m) => ({
-    key: m.key ?? '',
-    value: m.value ?? '',
-    indices: m.indices as Array<[number, number]>,
-  }))
+  const matches: HighlightMatch[] = (result.matches ?? []).map((m) => {
+    const raw = m.indices ?? []
+    const arr = Array.isArray(raw) ? raw : []
+    const indices: Array<[number, number]> = arr
+      .filter(
+        (r): r is [number, number] =>
+          Array.isArray(r) && typeof r[0] === 'number' && typeof r[1] === 'number',
+      )
+      .map((r) => [r[0], r[1]])
+
+    return {
+      key: m.key ?? '',
+      value: m.value ?? '',
+      indices,
+    }
+  })
 
   return {
     item: result.item,
@@ -94,7 +105,7 @@ export function highlightText(
   let lastEnd = 0
 
   // Sort indices by start position
-  const sorted = [...indices].sort((a, b) => a[0] - b[0])
+  const sorted = [...indices].toSorted((a, b) => a[0] - b[0])
 
   for (const [start, end] of sorted) {
     // Add non-highlighted text before this match

@@ -24,6 +24,22 @@ import {
   Cloud,
 } from 'lucide-react'
 
+function getProviderIcon(providerId: string) {
+  if (providerId.includes('cloudflare')) return <Cloud className="size-4" />
+  if (providerId.includes('patchright')) return <Server className="size-4" />
+  if (providerId.includes('firecrawl')) return <Zap className="size-4" />
+  if (providerId.includes('direct')) return <Globe className="size-4" />
+  return <Link2 className="size-4" />
+}
+
+function getErrorMessage(err: unknown): string | undefined {
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    const maybe = err as { message?: unknown }
+    return typeof maybe.message === 'string' ? maybe.message : undefined
+  }
+  return undefined
+}
+
 /** Reusable home link button */
 function GoHomeButton({ variant = 'outline' }: { variant?: 'outline' | 'default' }) {
   return (
@@ -140,14 +156,7 @@ function IngestRoute() {
 
     const isRetrying = failureCount > 0 && isFetching
 
-    // Get provider icon based on type
-    const getProviderIcon = (providerId: string) => {
-      if (providerId.includes('cloudflare')) return <Cloud className="size-4" />
-      if (providerId.includes('patchright')) return <Server className="size-4" />
-      if (providerId.includes('firecrawl')) return <Zap className="size-4" />
-      if (providerId.includes('direct')) return <Globe className="size-4" />
-      return <Link2 className="size-4" />
-    }
+    // Provider icon mapping moved to module scope: getProviderIcon
 
     return (
       <div className="mb-6 p-4 bg-card rounded-lg border max-w-4xl mx-auto shadow-sm">
@@ -250,9 +259,7 @@ function IngestRoute() {
           {renderProgress()}
           <div className="p-6 text-center">
             <h2 className="text-xl font-bold text-destructive mb-2">Ingestion Failed</h2>
-            <p className="text-muted-foreground mb-4">
-              {(error as any)?.message || 'Unknown error'}
-            </p>
+            <p className="text-muted-foreground mb-4">{getErrorMessage(error) || 'Unknown error'}</p>
             <div className="space-x-2">
               <GoHomeButton />
               <Button onClick={() => refetch()}>Retry</Button>
@@ -263,7 +270,7 @@ function IngestRoute() {
     }
 
     if (data) {
-      const result = data as IngestResult
+      const result = data
       return (
         <div className="space-y-4">
           <ItemView
@@ -393,7 +400,7 @@ function DebugAccordion({
       <details
         className="bg-card rounded-lg border group"
         open={isOpen}
-        onToggle={(e) => setIsOpen((e.target as HTMLDetailsElement).open)}
+        onToggle={(e: React.SyntheticEvent<HTMLDetailsElement>) => setIsOpen(e.currentTarget.open)}
       >
         <summary className="flex items-center gap-2 p-3 cursor-pointer select-none text-sm text-muted-foreground hover:text-foreground transition-colors list-none">
           <Bug className="size-4" />

@@ -207,7 +207,7 @@ export const forageWithProgress = createClientOnlyFn(
     } catch (error) {
       const message = getErrorMessage(error, url)
       onProgress?.({ phase: 'failed', error: message })
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   },
 )
@@ -267,7 +267,7 @@ export const forageWithProvider = createClientOnlyFn(
     } catch (error) {
       const message = getErrorMessage(error, url)
       onProgress?.({ phase: 'failed', error: message })
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   },
 )

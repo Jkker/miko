@@ -105,6 +105,6 @@ export const queries = {
         }
       }
     }
-    return Array.from(tagSet).sort()
+    return Array.from(tagSet).toSorted()
   },
 }

@@ -143,7 +143,7 @@ export function TagSelect({
           onKeyDown={handleKeyDown}
           placeholder={value.length === 0 ? placeholder : ''}
           disabled={disabled}
-          className="flex-1 min-w-[80px] bg-transparent outline-none placeholder:text-muted-foreground"
+          className="flex-1 min-w-20 bg-transparent outline-none placeholder:text-muted-foreground"
           autoFocus={autoFocus}
         />
       </div>
@@ -207,7 +207,10 @@ export function TagEditButton({
   // Close on click outside
   React.useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target: EventTarget | null = e.target
+      if (!containerRef.current) return
+      if (!(target instanceof Node)) return
+      if (!containerRef.current.contains(target)) {
         setIsEditing(false)
       }
     }

@@ -1,5 +1,7 @@
 import type { FirecrawlConfig, ForageResult } from '../types.js'
 
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+
 /**
  * Firecrawl provider - uses firecrawl.dev API for web scraping
  */
@@ -37,22 +39,31 @@ export async function fetchFirecrawl(
       }
     }
 
-    const data = (await response.json()) as {
-      success: boolean
-      data?: { html?: string }
-      error?: string
+    const raw: unknown = await response.json()
+    let html: string | undefined
+    let errMsg: string | undefined
+
+    if (isObject(raw)) {
+      const success = raw['success']
+      const data = raw['data']
+      const error = raw['error']
+
+      if (typeof success === 'boolean' && success && isObject(data)) {
+        const h = data['html']
+        if (typeof h === 'string') html = h
+      }
+
+      if (typeof error === 'string') errMsg = error
     }
 
-    if (!data.success || !data.data?.html) {
+    if (!html) {
       return {
         status: 'error',
-        error: data.error || 'No HTML content returned',
+        error: errMsg || 'No HTML content returned',
         source: 'firecrawl',
         duration: Date.now() - start,
       }
     }
-
-    const html = data.data.html
 
     if (html.length < 100) {
       return {

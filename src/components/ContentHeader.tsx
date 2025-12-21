@@ -84,7 +84,7 @@ export function ContentHeader({
 
           {title ? (
             <div className="flex-1 min-w-0 pr-1">
-              <h1 className="text-base font-semibold leading-tight break-words line-clamp-2">
+              <h1 className="text-base font-semibold leading-tight wrap-break-word line-clamp-2">
                 {title}
               </h1>
             </div>
@@ -136,13 +136,7 @@ export function ContentHeader({
               <Tabs
                 value={view ?? 'html'}
                 onValueChange={(next) => {
-                  void navigate({
-                    to: '.',
-                    search: (prev: Record<string, unknown>) => ({
-                      ...prev,
-                      view: next as 'html' | 'markdown',
-                    }),
-                  })
+                  void navigate({ to: '.', search: { view: next } as Record<string, string> })
                 }}
               >
                 <TabsList className="bg-muted/70 dark:bg-muted/40">

@@ -16,3 +16,4 @@ __screenshots__
 playwright-report
 dev-dist
 test-results
+.playwright-mcp

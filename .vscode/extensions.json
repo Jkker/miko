@@ -1,0 +1,19 @@
+{
+  // Recommended VSCode extensions for DWL development:
+  "recommendations": [
+    "GitHub.copilot", // AI code completion and suggestions for faster prototyping
+    "GitHub.copilot-chat", // AI-powered chat for code explanations, debugging, and refactoring
+    "streetsidesoftware.code-spell-checker", // Spell checking in code, markdown, and comments
+    "usernamehw.errorlens", // Inline highlights for errors/warnings directly in the editor
+    "eamodio.gitlens", // Git blame/history, code authorship, and repository insights
+    "swellaby.workspace-config-plus", // Support .vscode/settings.shared.json for shared workspace settings
+    // JavaScript/TypeScript extensions
+    "christian-kohler.npm-intellisense", // Autocomplete for npm package imports
+    "YoavBls.pretty-ts-errors", // Make TypeScript errors prettier and more human-readable in VSCode
+    "bradlc.vscode-tailwindcss", // Tailwind CSS IntelliSense for class name autocompletion and linting
+    "vitest.explorer", // Vitest test runner integration for running and debugging tests in VSCode
+    "nrwl.angular-console", // Monorepo toolchain
+    "oxc.oxc-vscode", // oxfmt, oxlint integration for code formatting and linting
+    "arktypeio.arkdark" // ArkType syntax highlighting and snippets
+  ]
+}

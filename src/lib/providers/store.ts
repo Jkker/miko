@@ -80,7 +80,7 @@ export const useProviderStore = create<ProviderStore>()(
             }
             return true
           })
-          .sort((a, b) => a.priority - b.priority)
+          .toSorted((a, b) => a.priority - b.priority)
       },
 
       resetStats: (id) => {

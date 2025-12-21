@@ -85,7 +85,7 @@ app.put('/api/config', async (c: Context) => {
 app.post('/api/forage', async (c: Context) => {
   try {
     const body = await c.req.json()
-    const url = body.url as string
+    const url = typeof body?.url === 'string' ? body.url : undefined
 
     if (!url) {
       return c.json({ status: 'error', error: 'URL is required' }, 400)
@@ -93,7 +93,8 @@ app.post('/api/forage', async (c: Context) => {
 
     // Validate URL
     try {
-      new URL(url)
+      const _validated = new URL(url)
+      void _validated
     } catch {
       return c.json({ status: 'error', error: 'Invalid URL' }, 400)
     }

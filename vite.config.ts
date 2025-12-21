@@ -8,18 +8,12 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 
 export default defineConfig({
   plugins: [
-    process.env.VITEST ? undefined : cloudflare({ viteEnvironment: { name: 'ssr' } }),
     devtools(),
+    cloudflare({ viteEnvironment: { name: 'ssr' } }),
     tailwindcss(),
     tanstackStart(),
     viteReact({ babel: { plugins: [BabelPluginReactCompiler] } }),
   ],
-  test: {
-    include: ['./src/**/*.test.{ts,tsx}', './src/**/*.spec.{ts,tsx}'],
-    exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
-    environment: 'node',
-    globals: true,
-  },
   optimizeDeps: {
     include: ['react/jsx-runtime', 'react', 'react-dom'],
   },

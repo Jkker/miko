@@ -25,6 +25,10 @@ export const Route = createFileRoute('/')({ component: Home })
 
 type SortOption = 'date-desc' | 'date-asc' | 'title-asc' | 'title-desc'
 
+function isSortOption(v: string): v is SortOption {
+  return v === 'date-desc' || v === 'date-asc' || v === 'title-asc' || v === 'title-desc'
+}
+
 function Home() {
   const [searchQuery, setSearchQuery] = useState('')
   const [sort, setSort] = useState<SortOption>('date-desc')
@@ -146,7 +150,12 @@ function Home() {
             <select
               className="px-3 py-1.5 border rounded-lg bg-background text-sm focus:ring-2 focus:ring-ring focus:outline-none"
               value={sort}
-              onChange={(e) => setSort(e.target.value as SortOption)}
+              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                const v = e.target.value
+                if (isSortOption(v)) {
+                  setSort(v)
+                }
+              }}
             >
               <option value="date-desc">Newest</option>
               <option value="date-asc">Oldest</option>
@@ -289,7 +298,7 @@ function ItemCard({ item, searchResult, allTags, onTagsChange, onDelete }: ItemC
                 })}
               </span>
               {item.url && (
-                <span className="truncate max-w-[120px] md:max-w-[200px]">
+                <span className="truncate max-w-30 md:max-w-50">
                   {new URL(item.url).hostname.replace(/^www\./, '')}
                 </span>
               )}

@@ -1,86 +1,24 @@
 import type { ForageResult } from '../types.js'
+import type { Browser, Page } from 'patchright'
+import { chromium } from 'patchright'
 
-// Types for Patchright (Playwright-compatible API)
-interface PatchrightBrowser {
-  newPage(): Promise<PatchrightPage>
-  close(): Promise<void>
-}
-
-interface PatchrightPage {
-  setExtraHTTPHeaders(headers: Record<string, string>): Promise<void>
-  goto(url: string, options?: { waitUntil?: string; timeout?: number }): Promise<void>
-  waitForTimeout(ms: number): Promise<void>
-  content(): Promise<string>
-  close(): Promise<void>
-}
-
-interface PatchrightModule {
-  chromium: {
-    launch(options?: { headless?: boolean; args?: string[] }): Promise<PatchrightBrowser>
-  }
-}
-
-// Lazy-load patchright to avoid issues when not installed
-let patchrightModule: PatchrightModule | null = null
-
-async function getPatchright(): Promise<PatchrightModule> {
-  if (!patchrightModule) {
-    patchrightModule = (await import('patchright')) as unknown as PatchrightModule
-  }
-  return patchrightModule
-}
-
-const COMMON_HEADERS = {
-  'Accept-Language': 'en-US,en;q=0.9',
-}
-
-// Browser instance pool for reuse
-let browserInstance: PatchrightBrowser | null = null
-let browserLastUsed = 0
-let browserLock: Promise<void> = Promise.resolve()
-const BROWSER_IDLE_TIMEOUT = 5 * 60 * 1000 // 5 minutes
+// Browser instance - launched at startup and kept running
+let browser: Browser | null = null
 
 /**
- * Get or create a browser instance with proper locking
+ * Launch the browser instance (call on server startup)
  */
-async function getBrowser(): Promise<PatchrightBrowser> {
-  // Wait for any pending browser operations
-  await browserLock
-
-  let lockResolve: () => void = () => {}
-  browserLock = new Promise<void>((resolve) => {
-    lockResolve = resolve
-  })
-
-  try {
-    const patchright = await getPatchright()
-
-    // Close idle browser
-    if (browserInstance && Date.now() - browserLastUsed > BROWSER_IDLE_TIMEOUT) {
-      try {
-        await browserInstance.close()
-      } catch {
-        // Ignore close errors
-      }
-      browserInstance = null
-    }
-
-    if (!browserInstance) {
-      browserInstance = await patchright.chromium.launch({
-        headless: true,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-gpu',
-        ],
-      })
-    }
-
-    browserLastUsed = Date.now()
-    return browserInstance
-  } finally {
-    lockResolve()
+export async function launchBrowser(): Promise<void> {
+  if (!browser) {
+    browser = await chromium.launch({
+      headless: true,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+      ],
+    })
   }
 }
 
@@ -89,14 +27,13 @@ async function getBrowser(): Promise<PatchrightBrowser> {
  */
 export async function fetchPatchright(url: string, signal?: AbortSignal): Promise<ForageResult> {
   const start = Date.now()
-  let page: PatchrightPage | null = null
+  let page: Page | null = null
 
   try {
-    const browser = await getBrowser()
+    if (!browser) {
+      throw new Error('Browser not launched')
+    }
     page = await browser.newPage()
-
-    // Set headers
-    await page.setExtraHTTPHeaders(COMMON_HEADERS)
 
     // Handle abort signal
     if (signal) {
@@ -155,12 +92,12 @@ export async function fetchPatchright(url: string, signal?: AbortSignal): Promis
  * Cleanup browser instance (call on server shutdown)
  */
 export async function closeBrowser(): Promise<void> {
-  if (browserInstance) {
+  if (browser) {
     try {
-      await browserInstance.close()
+      await browser.close()
     } catch {
       // Ignore close errors
     }
-    browserInstance = null
+    browser = null
   }
 }
