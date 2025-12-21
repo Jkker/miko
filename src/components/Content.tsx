@@ -23,9 +23,9 @@ export function Content({
   }
 
   return (
-    <section className="w-full max-w-5xl mx-auto px-4 sm:px-0">
+    <section className="w-full max-w-5xl mx-auto">
       {view === 'markdown' ? (
-        <div className="rounded-xl border border-border/60 bg-muted/30 p-4 md:p-6 overflow-hidden">
+        <div className="overflow-hidden">
           <pre
             aria-label={title}
             className="text-sm font-mono leading-relaxed whitespace-pre-wrap text-foreground/90 break-words"
@@ -34,10 +34,7 @@ export function Content({
           </pre>
         </div>
       ) : (
-        <article
-          aria-label={title}
-          className="rounded-xl border border-border/60 bg-card/70 p-4 md:p-6 overflow-hidden shadow-sm"
-        >
+        <article aria-label={title} className="overflow-hidden">
           <div
             className="
               prose dark:prose-invert prose-sm sm:prose-base max-w-none
