@@ -5,6 +5,7 @@ dist-ssr
 *.local
 count.txt
 .env
+.env.*
 .nitro
 .tanstack
 .wrangler
@@ -16,3 +17,20 @@ __screenshots__
 playwright-report
 dev-dist
 test-results
+
+# Build artifacts
+packages/*/dist
+packages/*/.tanstack
+
+# IDE
+.idea
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Coverage
+coverage

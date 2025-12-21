@@ -154,7 +154,7 @@ function IngestRoute() {
             status={
               forageStatus.phase === 'fetching'
                 ? forageStatus.localFetch
-                : forageStatus.phase === 'complete' && forageStatus.source === 'direct'
+                : forageStatus.phase === 'complete' && forageStatus.source === 'local'
                   ? 'success'
                   : forageStatus.phase === 'complete' || forageStatus.phase === 'parsing'
                     ? 'skipped'
@@ -164,16 +164,16 @@ function IngestRoute() {
             }
           />
 
-          {/* Playwright Status */}
+          {/* Server Fetch Status */}
           <StatusRow
-            label="Playwright (Fallback)"
+            label="Server Fetch"
             icon={<Server className="size-4" />}
             status={
               forageStatus.phase === 'fetching'
                 ? isRetrying
                   ? 'retrying'
-                  : forageStatus.playwright
-                : forageStatus.phase === 'complete' && forageStatus.source === 'playwright'
+                  : forageStatus.serverFetch
+                : forageStatus.phase === 'complete' && forageStatus.source !== 'local'
                   ? 'success'
                   : forageStatus.phase === 'complete' || forageStatus.phase === 'parsing'
                     ? 'skipped'
@@ -203,9 +203,9 @@ function IngestRoute() {
         {forageStatus.phase === 'complete' && (
           <p className="text-xs text-muted-foreground mt-3 italic">
             Content fetched via{' '}
-            {forageStatus.source === 'direct'
-              ? 'direct server request'
-              : 'Cloudflare Browser Rendering'}
+            {forageStatus.source === 'local'
+              ? 'direct browser request'
+              : `server (${forageStatus.source})`}
           </p>
         )}
       </div>

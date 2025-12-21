@@ -1,0 +1,5 @@
+export { fetchDirect } from './direct.js'
+export { fetchCorsProxy, DEFAULT_CORS_PROXIES } from './cors-proxy.js'
+export { fetchPatchright, closeBrowser } from './patchright.js'
+export { fetchBrowserless } from './browserless.js'
+export { fetchFirecrawl } from './firecrawl.js'

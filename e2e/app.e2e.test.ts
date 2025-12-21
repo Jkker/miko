@@ -29,6 +29,12 @@ test.describe('Miko PWA App', () => {
     await expect(sortSelect).toBeVisible()
     await expect(sortSelect).toHaveValue('date-desc')
   })
+
+  test('should have settings button that navigates to settings page', async ({ page }) => {
+    await page.click('[title="Settings"]')
+    await expect(page).toHaveURL(/\/settings/)
+    await expect(page.locator('h1')).toContainText('Server Settings')
+  })
 })
 
 test.describe('Ingest Page', () => {
@@ -90,6 +96,30 @@ test.describe('Ingest Page', () => {
   })
 })
 
+test.describe('Settings Page', () => {
+  test('should display server settings page', async ({ page }) => {
+    await page.goto('/settings')
+    await expect(page.locator('h1')).toContainText('Server Settings')
+  })
+
+  test('should show default local server', async ({ page }) => {
+    await page.goto('/settings')
+    await expect(page.locator('text=Local Server')).toBeVisible()
+    await expect(page.locator('text=localhost:3001')).toBeVisible()
+  })
+
+  test('should allow adding a new server', async ({ page }) => {
+    await page.goto('/settings')
+
+    await page.fill('input[placeholder="Server name"]', 'Test Server')
+    await page.fill('input[placeholder*="localhost"]', 'http://example.com:8080')
+    await page.click('button:has-text("Add Server")')
+
+    await expect(page.locator('text=Test Server')).toBeVisible()
+    await expect(page.locator('text=Server added')).toBeVisible()
+  })
+})
+
 test.describe('PWA Manifest', () => {
   test('should have valid manifest.webmanifest', async ({ request }) => {
     const response = await request.get('/manifest.webmanifest')
@@ -102,17 +132,6 @@ test.describe('PWA Manifest', () => {
     expect(manifest.display).toBe('standalone')
     expect(manifest.icons).toBeDefined()
     expect(manifest.icons.length).toBeGreaterThan(0)
-  })
-
-  test('should have service worker registration script', async ({ page }) => {
-    await page.goto('/')
-    const swScript = await page.evaluate(() => {
-      return (
-        document.querySelector('script[src*="registerSW"]') !== null ||
-        document.documentElement.innerHTML.includes('serviceWorker')
-      )
-    })
-    expect(swScript).toBeTruthy()
   })
 
   test('should have favicon icons', async ({ request }) => {

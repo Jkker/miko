@@ -138,7 +138,10 @@ export function ContentHeader({
                 onValueChange={(next) => {
                   void navigate({
                     to: '.',
-                    search: (prev) => ({ ...prev, view: next as 'html' | 'markdown' }),
+                    search: (prev: Record<string, unknown>) => ({
+                      ...prev,
+                      view: next as 'html' | 'markdown',
+                    }),
                   })
                 }}
               >
