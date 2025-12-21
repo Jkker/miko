@@ -4,14 +4,38 @@ import TurndownService from 'turndown'
 import { playwrightForage } from './playwright'
 
 /**
- * Status of forage operation
+
+ * Custom error for rate limiting
+
  */
+
+export class RateLimitError extends Error {
+  retryAfter: number
+
+  constructor(message: string, retryAfter: number) {
+    super(message)
+
+    this.name = 'RateLimitError'
+
+    this.retryAfter = retryAfter
+  }
+}
+
+/**
+
+ * Status of forage operation
+
+ */
+
 export type ForageStatus =
   | { phase: 'idle' }
   | {
       phase: 'fetching'
+
       localFetch: 'pending' | 'success' | 'failed'
-      playwright: 'pending' | 'success' | 'failed' | 'retrying'
+
+      playwright: 'pending' | 'success' | 'failed'
+
       detail?: string
     }
   | { phase: 'parsing' }
@@ -19,36 +43,46 @@ export type ForageStatus =
   | { phase: 'failed'; error: string }
 
 /**
+
  * Result with source information
+
  */
+
 export interface ForageResult {
   content: string
+
   markdown: string
+
   title?: string
+
   excerpt?: string
+
   source: 'local' | 'playwright'
 }
 
-const MAX_PLAYWRIGHT_RETRIES = 5
-
 /**
+
  * Forage with progress tracking
+
  */
+
 export const forageWithProgress = createClientOnlyFn(
   async (url: string, onProgress?: (status: ForageStatus) => void): Promise<ForageResult> => {
     const controller = new AbortController()
 
     let localFetchStatus: 'pending' | 'success' | 'failed' = 'pending'
-    let playwrightStatus: 'pending' | 'success' | 'failed' | 'retrying' = 'pending'
+
+    let playwrightStatus: 'pending' | 'success' | 'failed' = 'pending'
+
     let source: 'local' | 'playwright' = 'local'
-    let detail: string | undefined
 
     const updateProgress = () => {
       onProgress?.({
         phase: 'fetching',
+
         localFetch: localFetchStatus,
+
         playwright: playwrightStatus,
-        detail,
       })
     }
 
@@ -56,88 +90,83 @@ export const forageWithProgress = createClientOnlyFn(
       updateProgress()
 
       // GitHub and many modern sites block direct fetch or return minimal HTML.
+
       // We still try local fetch for speed, but Playwright is our robust fallback.
+
       const localFetchPromise = fetch(url, { signal: controller.signal })
+
         .then(async (res) => {
           if (!res.ok) throw new Error(`Client fetch failed with status ${res.status}`)
+
           const html = await res.text()
+
           // If HTML is too short, it might be a challenge page or redirect
+
           if (html.length < 500) throw new Error('Client fetch returned suspiciously small content')
 
           console.log(`[forage] Local fetch success for ${url} (${html.length} chars)`)
+
           localFetchStatus = 'success'
+
           source = 'local'
+
           updateProgress()
+
           return html
         })
+
         .catch((error) => {
           console.warn(`[forage] Local fetch failed for ${url}:`, error.message)
+
           localFetchStatus = 'failed'
+
           updateProgress()
+
           throw error
         })
 
-      const playwrightWithRetry = async (): Promise<string> => {
-        for (let attempt = 0; attempt < MAX_PLAYWRIGHT_RETRIES; attempt++) {
-          if (controller.signal.aborted) throw new Error('Aborted')
+      const playwrightPromise = (async () => {
+        const result = await playwrightForage({ data: url, signal: controller.signal })
 
-          playwrightStatus = attempt > 0 ? 'retrying' : 'pending'
-          detail = attempt > 0 ? `Retry ${attempt}/${MAX_PLAYWRIGHT_RETRIES}...` : undefined
+        if (result.status === 'success') {
+          console.log(`[forage] Playwright success for ${url}`)
+
+          playwrightStatus = 'success'
+
+          source = 'playwright'
+
           updateProgress()
 
-          try {
-            const result = await playwrightForage({ data: url, signal: controller.signal })
-
-            if (result.status === 'success') {
-              console.log(`[forage] Playwright success on attempt ${attempt + 1}`)
-              playwrightStatus = 'success'
-              source = 'playwright'
-              detail = undefined
-              updateProgress()
-              return result.html
-            }
-
-            if (result.status === 'rate-limited') {
-              const waitTime = Math.ceil(result.retryAfter / 1000)
-              console.warn(`[forage] Rate limited. Waiting ${waitTime}s.`)
-
-              for (let i = waitTime; i > 0; i--) {
-                if (controller.signal.aborted) throw new Error('Aborted')
-                detail = `Rate limited. Retrying in ${i}s...`
-                updateProgress()
-                await new Promise((f) => setTimeout(f, 1000))
-              }
-              continue
-            }
-
-            throw new Error(result.message)
-          } catch (err: any) {
-            console.error(`[forage] Playwright attempt ${attempt + 1} failed:`, err.message)
-            if (attempt === MAX_PLAYWRIGHT_RETRIES - 1) throw err
-            await new Promise((f) => setTimeout(f, 2000))
-          }
+          return result.html
         }
-        throw new Error('Playwright failed after multiple attempts')
-      }
 
-      const playwrightPromise = playwrightWithRetry().catch((err) => {
+        if (result.status === 'rate-limited') {
+          playwrightStatus = 'failed'
+
+          throw new RateLimitError(result.message, result.retryAfter)
+        }
+
         playwrightStatus = 'failed'
-        detail = err.message
-        updateProgress()
-        throw err
-      })
+
+        throw new Error(result.message)
+      })()
 
       let html: string
+
       try {
         // Try local first, but if it fails, wait for playwright
+
         html = await localFetchPromise
+
         controller.abort() // Only abort if local won
       } catch {
         // Local failed, wait for playwright
+
         html = await playwrightPromise
       }
 
       onProgress?.({ phase: 'parsing' })
+
       const doc = new DOMParser().parseFromString(html, 'text/html')
 
       // Basic cleanup for GitHub specifically if needed, but Readability usually handles it

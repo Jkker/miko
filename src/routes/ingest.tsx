@@ -1,14 +1,14 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { type } from 'arktype'
-import { ingest, type IngestResult } from '#/lib/ingest'
+import { type IngestResult, ingest } from '#/lib/ingest'
+import { RateLimitError, type ForageStatus } from '#/lib/forage'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { toast } from 'sonner'
 import { ItemView } from '#/components/ItemView'
 import { useState, useEffect, useRef } from 'react'
-import { type ForageStatus } from '#/lib/forage'
 import { cn, normalizeUrl } from '#/lib/utils'
 import { Loader2, Check, X, Globe, Server, FileText, Link2, ChevronDown, Bug } from 'lucide-react'
 
@@ -43,8 +43,8 @@ function IngestRoute() {
 
   const [isDeleted, setIsDeleted] = useState(false)
   const [forageStatus, setForageStatus] = useState<ForageStatus>({ phase: 'idle' })
-  const tags: string[] = []
   const [manualUrl, setManualUrl] = useState('')
+  const [retryCountdown, setRetryCountdown] = useState<number | null>(null)
   const urlInputRef = useRef<HTMLInputElement>(null)
 
   // Build params with normalized URL
@@ -66,8 +66,6 @@ function IngestRoute() {
 
         if (normalized) {
           // Auto-navigate to ingest with the clipboard URL
-          // Note: We don't check if URL exists in DB here to keep it simple
-          // The user can cancel if they don't want to save it
           toast.info('URL found in clipboard', {
             description: 'Saving content from clipboard...',
             action: {
@@ -99,18 +97,36 @@ function IngestRoute() {
 
   const shouldFetchContent = !isDeleted && Boolean(hasValidInput)
 
-  const { isLoading, isError, error, refetch, data } = useQuery({
+  const { isLoading, isError, error, refetch, data, failureCount, isFetching } = useQuery({
     queryKey: ['ingest', ingestParams],
     queryFn: async () => ingest(ingestParams, setForageStatus),
-    retry: 1,
+    retry: 5,
+    retryDelay: (attempt: number, error: unknown) => {
+      const delay = error instanceof RateLimitError ? error.retryAfter : 2000 * Math.pow(2, attempt)
+      setRetryCountdown(Math.ceil(delay / 1000))
+      return delay
+    },
     staleTime: Infinity,
     gcTime: 0,
     refetchOnWindowFocus: false,
     enabled: shouldFetchContent,
   })
 
+  // Handle retry countdown
+  useEffect(() => {
+    if (retryCountdown === null) return
+    if (retryCountdown <= 0) {
+      setRetryCountdown(null)
+      return
+    }
+    const timer = setInterval(() => setRetryCountdown((c) => (c ? c - 1 : null)), 1000)
+    return () => clearInterval(timer)
+  }, [retryCountdown])
+
   const renderProgress = () => {
     if (forageStatus.phase === 'idle') return null
+
+    const isRetrying = failureCount > 0 && isFetching
 
     return (
       <div className="mb-6 p-4 bg-card rounded-lg border max-w-4xl mx-auto shadow-sm">
@@ -126,7 +142,9 @@ function IngestRoute() {
             ? 'Fetching Complete'
             : forageStatus.phase === 'parsing'
               ? 'Parsing Content'
-              : 'Fetching Content'}
+              : isRetrying
+                ? `Retrying (Attempt ${failureCount + 1})...`
+                : 'Fetching Content'}
         </h3>
         <div className="space-y-3">
           {/* Local Fetch Status */}
@@ -152,7 +170,9 @@ function IngestRoute() {
             icon={<Server className="size-4" />}
             status={
               forageStatus.phase === 'fetching'
-                ? forageStatus.playwright
+                ? isRetrying
+                  ? 'retrying'
+                  : forageStatus.playwright
                 : forageStatus.phase === 'complete' && forageStatus.source === 'playwright'
                   ? 'success'
                   : forageStatus.phase === 'complete' || forageStatus.phase === 'parsing'
@@ -173,10 +193,10 @@ function IngestRoute() {
           )}
         </div>
 
-        {forageStatus.phase === 'fetching' && forageStatus.detail && (
-          <div className="mt-4 p-2.5 bg-muted/50 rounded text-xs font-medium text-foreground flex items-center gap-2 animate-pulse">
+        {retryCountdown !== null && isFetching && (
+          <div className="mt-4 p-2.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 rounded text-xs font-medium text-amber-800 dark:text-amber-300 flex items-center gap-2">
             <Loader2 className="size-3 animate-spin" />
-            {forageStatus.detail}
+            Rate limit reached. Retrying in {retryCountdown}s...
           </div>
         )}
 
@@ -222,7 +242,9 @@ function IngestRoute() {
           {renderProgress()}
           <div className="p-6 text-center">
             <h2 className="text-xl font-bold text-destructive mb-2">Ingestion Failed</h2>
-            <p className="text-muted-foreground mb-4">{error?.message || 'Unknown error'}</p>
+            <p className="text-muted-foreground mb-4">
+              {(error as any)?.message || 'Unknown error'}
+            </p>
             <div className="space-x-2">
               <GoHomeButton />
               <Button onClick={() => refetch()}>Retry</Button>
@@ -243,7 +265,7 @@ function IngestRoute() {
             html={result.html}
             markdown={result.markdown}
             createdAt={Date.now()}
-            tags={tags}
+            tags={[]}
             view={view ?? 'html'}
             isIngesting
             onDelete={() => setIsDeleted(true)}
