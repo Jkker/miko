@@ -15,7 +15,7 @@ vi.mock('./db', () => ({
 }))
 
 vi.mock('./forage', () => ({
-  forage: vi.fn(),
+  forageWithProgress: vi.fn(),
 }))
 
 describe('Logic: slugify', () => {
@@ -89,11 +89,12 @@ describe('Ingest Logic', () => {
     const mockIds = new Set<string>()
     vi.mocked(db.queries.getAllIds).mockResolvedValue(mockIds)
     vi.mocked(db.queries.getItemById).mockResolvedValue(null)
-    vi.mocked(forage.forage).mockResolvedValue({
+    vi.mocked(forage.forageWithProgress).mockResolvedValue({
       content: '<h1>Hello</h1>',
       markdown: '# Hello',
       title: 'Hello World',
       excerpt: 'A greeting',
+      source: 'local',
     })
 
     // Execute
@@ -120,13 +121,15 @@ describe('Ingest Logic', () => {
       html: '<p>Old Content</p>',
       markdown: 'Old Content',
       title: 'Hello World',
+      url: 'http://example.com',
     } as any)
 
-    vi.mocked(forage.forage).mockResolvedValue({
+    vi.mocked(forage.forageWithProgress).mockResolvedValue({
       content: '<h1>New Content</h1>',
       markdown: '# New Content',
       title: 'Hello World',
       excerpt: 'New stuff',
+      source: 'local',
     })
 
     // Execute
@@ -154,13 +157,15 @@ describe('Ingest Logic', () => {
       html: '<h1>Same</h1>',
       markdown: '# Same',
       title: 'Hello World',
+      url: 'http://example.com',
     } as any)
 
-    vi.mocked(forage.forage).mockResolvedValue({
+    vi.mocked(forage.forageWithProgress).mockResolvedValue({
       content: '<h1>Same</h1>',
       markdown: '# Same',
       title: 'Hello World',
       excerpt: '',
+      source: 'local',
     })
 
     // Execute

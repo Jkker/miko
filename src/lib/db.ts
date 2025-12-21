@@ -60,6 +60,22 @@ await db.addCollections({ items: { schema } })
 
 export const collection = createCollection(rxdbCollectionOptions({ rxCollection: db.items }))
 
+export const commands = {
+  saveItem: db.items.upsert.bind(db.items),
+  deleteItem: async (id: string) => {
+    const doc = await db.items.findOne(id).exec()
+    if (doc) {
+      await doc.remove()
+    }
+  },
+  updateItemTags: async (id: string, tags: string[]) => {
+    const doc = await db.items.findOne(id).exec()
+    if (doc) {
+      await doc.patch({ tags })
+    }
+  },
+}
+
 export const queries = {
   getItemById: async (id: string) => {
     const doc = await db.items.findOne(id).exec()
@@ -70,14 +86,17 @@ export const queries = {
     const ids = new Set(allDocs.map((d) => d.id))
     return ids
   },
-}
-
-export const commands = {
-  saveItem: db.items.upsert.bind(db.items),
-  deleteItem: async (id: string) => {
-    const doc = await db.items.findOne(id).exec()
-    if (doc) {
-      await doc.remove()
+  getAllTags: async () => {
+    const allDocs = await db.items.find().exec()
+    const tagSet = new Set<string>()
+    for (const doc of allDocs) {
+      const tags = doc.tags
+      if (tags) {
+        for (const tag of tags) {
+          tagSet.add(tag)
+        }
+      }
     }
+    return Array.from(tagSet).sort()
   },
 }

@@ -1,15 +1,30 @@
-import { forage } from '@/lib/forage'
+import { forageWithProgress, type ForageStatus } from '@/lib/forage'
 import { commands, queries } from '@/lib/db'
 
-export async function ingest({
-  url,
-  text,
-  title,
-}: {
-  url?: string
-  text?: string
-  title?: string
-}) {
+/**
+ * Result of ingest operation
+ */
+export interface IngestResult {
+  id: string
+  title: string
+  url: string
+  html: string
+  markdown: string
+  message?: string
+}
+
+export async function ingest(
+  {
+    url,
+    text,
+    title,
+  }: {
+    url?: string
+    text?: string
+    title?: string
+  },
+  onProgress?: (status: ForageStatus) => void,
+): Promise<IngestResult> {
   let targetUrl = url || ''
   let targetTitle = title || 'Untitled'
 
@@ -22,7 +37,7 @@ export async function ingest({
   if (url) {
     targetUrl = url
 
-    const data = await forage(targetUrl)
+    const data = await forageWithProgress(targetUrl, onProgress)
     content = data.content
     markdown = data.markdown
     excerpt = data.excerpt || ''
@@ -39,6 +54,9 @@ export async function ingest({
     return {
       id: existingItem.id,
       title: existingItem.title,
+      url: existingItem.url,
+      html: existingItem.html,
+      markdown: existingItem.markdown,
       message: 'Item already exists with same content.',
     }
   }
