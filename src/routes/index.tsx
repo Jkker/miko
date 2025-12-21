@@ -16,7 +16,7 @@ import { TagEditButton } from '@/components/ui/tag-select'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Search, ArrowUpDown, Plus } from 'lucide-react'
+import { Search, Plus } from 'lucide-react'
 
 export const Route = createFileRoute('/')({ component: Home })
 

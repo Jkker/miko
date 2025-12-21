@@ -10,6 +10,7 @@ import type { Item } from './db'
  * - Tags have second highest weight (0.35) for category-based search
  * - Excerpt has lower weight (0.25) for content search
  * - Extended search allows: exact match ("term"), prefix (^term), suffix (term$), etc.
+ * - Threshold of 0.4 balances fuzzy matching (0=exact, 1=match anything)
  */
 const fuseOptions: IFuseOptions<Item> = {
   keys: [
@@ -17,6 +18,8 @@ const fuseOptions: IFuseOptions<Item> = {
     { name: 'tags', weight: 0.35 },
     { name: 'excerpt', weight: 0.25 },
   ],
+  // Threshold: 0 = exact match only, 1 = match everything
+  // 0.4 provides good balance for typo tolerance while avoiding false positives
   threshold: 0.4,
   ignoreLocation: true,
   useExtendedSearch: true,

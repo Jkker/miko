@@ -92,7 +92,6 @@ export const forageWithProgress = createClientOnlyFn(
         content,
         title: parsedTitle,
         excerpt: parsedExcerpt,
-        ...article
       } = new Readability(doc).parse() || {}
 
       if (!content) throw new Error('Failed to parse article')

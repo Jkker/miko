@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { type } from 'arktype'
-import { ingest, type IngestResult } from '@/lib/ingest'
+import { ingest } from '@/lib/ingest'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
@@ -12,12 +12,22 @@ import { ContentHeader } from '@/components/ContentHeader'
 import { TagSelect } from '@/components/ui/tag-select'
 import { type ForageStatus } from '@/lib/forage'
 import { cn } from '@/lib/utils'
-import { Loader2, Check, X, Globe, Server, FileText, ChevronLeft } from 'lucide-react'
+import { Loader2, Check, X, Globe, Server, FileText } from 'lucide-react'
+
+/** Reusable home link button */
+function GoHomeButton({ variant = 'outline' }: { variant?: 'outline' | 'default' }) {
+  return (
+    <Button variant={variant} asChild>
+      <Link to="/">Go Home</Link>
+    </Button>
+  )
+}
 
 export const Route = createFileRoute('/ingest')({
   component: IngestRoute,
+  // Accepts: URL (validated), plain text, or empty URL (for manual input)
   validateSearch: type
-    .or({ url: 'string.url' }, { text: 'string' }, { url: 'string' })
+    .or({ url: 'string.url' }, { text: 'string' })
     .and({ title: 'string?', view: "'markdown' | 'html'?" }),
 })
 
@@ -32,7 +42,7 @@ function IngestRoute() {
 
   // Fetch available tags
   useEffect(() => {
-    queries.getAllTags().then(setAvailableTags)
+    void queries.getAllTags().then(setAvailableTags)
   }, [])
 
   const { isLoading, isError, error, refetch, data } = useQuery({
@@ -139,9 +149,7 @@ function IngestRoute() {
         <div className="p-6 max-w-md mx-auto text-center">
           <h2 className="text-xl font-bold text-foreground mb-4">Content Deleted</h2>
           <div className="space-x-2">
-            <Button variant="outline" asChild>
-              <Link to="/">Go Home</Link>
-            </Button>
+            <GoHomeButton />
             <Button onClick={() => window.location.reload()}>Try Again</Button>
           </div>
         </div>
@@ -169,9 +177,7 @@ function IngestRoute() {
             <h2 className="text-xl font-bold text-destructive mb-2">Ingestion Failed</h2>
             <p className="text-muted-foreground mb-4">{error?.message || 'Unknown error'}</p>
             <div className="space-x-2">
-              <Button variant="outline" asChild>
-                <Link to="/">Go Home</Link>
-              </Button>
+              <GoHomeButton />
               <Button onClick={() => refetch()}>Retry</Button>
             </div>
           </div>
@@ -210,9 +216,7 @@ function IngestRoute() {
         <p className="text-muted-foreground mb-4">
           Share a URL or text with this app to save it for later.
         </p>
-        <Button asChild>
-          <Link to="/">Go Home</Link>
-        </Button>
+        <GoHomeButton variant="default" />
       </div>
     )
   }
