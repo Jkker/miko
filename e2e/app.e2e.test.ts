@@ -1,0 +1,127 @@
+import { test, expect } from '@playwright/test'
+
+test.describe('Miko PWA App', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/')
+  })
+
+  test('should display homepage with title', async ({ page }) => {
+    await expect(page.locator('h1')).toContainText('miko')
+  })
+
+  test('should have Add button that navigates to ingest page', async ({ page }) => {
+    await page.click('text=Add')
+    await expect(page).toHaveURL(/\/ingest/)
+    await expect(page.locator('h2')).toContainText('Add Content')
+  })
+
+  test('should display empty state on homepage when no items', async ({ page }) => {
+    await expect(page.locator('text=No items saved yet')).toBeVisible()
+  })
+
+  test('should have search input on homepage', async ({ page }) => {
+    const searchInput = page.locator('input[placeholder*="Search"]')
+    await expect(searchInput).toBeVisible()
+  })
+
+  test('should have sort dropdown on homepage', async ({ page }) => {
+    const sortSelect = page.locator('select')
+    await expect(sortSelect).toBeVisible()
+    await expect(sortSelect).toHaveValue('date-desc')
+  })
+})
+
+test.describe('Ingest Page', () => {
+  test('should display manual URL input form when navigating to /ingest', async ({ page }) => {
+    await page.goto('/ingest')
+    await expect(page.locator('h2')).toContainText('Add Content')
+    await expect(page.locator('input[placeholder*="example.com"]')).toBeVisible()
+    await expect(page.locator('button:has-text("Save Content")')).toBeVisible()
+  })
+
+  test('should handle URL without protocol', async ({ page }) => {
+    await page.goto('/ingest')
+
+    // Enter URL without protocol
+    await page.fill('input[placeholder*="example.com"]', 'example.com')
+    await page.click('button:has-text("Save Content")')
+
+    // Should navigate to ingest with normalized URL
+    await expect(page).toHaveURL(/url=https/)
+  })
+
+  test('should show error for invalid URL', async ({ page }) => {
+    await page.goto('/ingest')
+
+    // Enter invalid URL
+    await page.fill('input[placeholder*="example.com"]', 'not a valid url')
+    await page.click('button:has-text("Save Content")')
+
+    // Should show error toast
+    await expect(page.locator('text=Invalid URL')).toBeVisible()
+  })
+
+  test('should have Go Home button', async ({ page }) => {
+    await page.goto('/ingest')
+    const goHomeButton = page.locator('a:has-text("Go Home")')
+    await expect(goHomeButton).toBeVisible()
+    await goHomeButton.click()
+    await expect(page).toHaveURL('/')
+  })
+})
+
+test.describe('PWA Manifest', () => {
+  test('should have valid manifest.webmanifest', async ({ request }) => {
+    const response = await request.get('/manifest.webmanifest')
+    expect(response.status()).toBe(200)
+
+    const manifest = await response.json()
+    expect(manifest.name).toBe('miko')
+    expect(manifest.short_name).toBe('miko')
+    expect(manifest.start_url).toBe('/')
+    expect(manifest.display).toBe('standalone')
+    expect(manifest.icons).toBeDefined()
+    expect(manifest.icons.length).toBeGreaterThan(0)
+  })
+
+  test('should have service worker registration script', async ({ page }) => {
+    await page.goto('/')
+    // Check if registerSW.js is loaded or inlined
+    const swScript = await page.evaluate(() => {
+      return (
+        document.querySelector('script[src*="registerSW"]') !== null ||
+        document.body.innerHTML.includes('serviceWorker')
+      )
+    })
+    expect(swScript).toBeTruthy()
+  })
+
+  test('should have favicon icons', async ({ request }) => {
+    const pngResponse = await request.get('/favicon.png')
+    expect(pngResponse.status()).toBe(200)
+
+    const webpResponse = await request.get('/favicon.webp')
+    expect(webpResponse.status()).toBe(200)
+
+    const icoResponse = await request.get('/favicon.ico')
+    expect(icoResponse.status()).toBe(200)
+  })
+})
+
+test.describe('URL Normalization', () => {
+  test('should accept URL with https protocol', async ({ page }) => {
+    await page.goto('/ingest?url=https://example.com')
+    // Should not show error
+    await expect(page.locator('text=Invalid URL')).not.toBeVisible()
+  })
+
+  test('should handle URL parameter without protocol', async ({ page }) => {
+    // This will be normalized by the app
+    await page.goto('/ingest')
+    await page.fill('input[placeholder*="example.com"]', 'github.com')
+    await page.click('button:has-text("Save Content")')
+
+    // URL should be normalized
+    await expect(page).toHaveURL(/url=https%3A%2F%2Fgithub\.com/)
+  })
+})

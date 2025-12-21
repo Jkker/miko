@@ -9,6 +9,7 @@
     "deploy": "vite build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "typecheck": "tsgo --build --noEmit",
     "lint": "oxlint --type-aware --type-check --report-unused-disable-directives",
     "format": "oxfmt --write"
@@ -52,6 +53,7 @@
   "devDependencies": {
     "@cloudflare/playwright": "^1.0.0",
     "@cloudflare/vite-plugin": "^1.19.0",
+    "@playwright/test": "^1.57.0",
     "@tanstack/devtools-vite": "^0.3.12",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.1",

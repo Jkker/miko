@@ -102,7 +102,7 @@ function Home() {
           <div className="flex justify-between items-center">
             <h1 className="text-2xl font-bold text-foreground">miko</h1>
             <Button asChild variant="ghost" size="sm">
-              <Link to="/ingest" search={{ url: '' }}>
+              <Link to="/ingest">
                 <Plus className="size-4 mr-1" />
                 Add
               </Link>

@@ -26,12 +26,15 @@ const config = defineConfig({
         theme_color: '#ED9E77',
         background_color: '#ffffff',
         icons: [
+          { src: '/favicon.ico', sizes: '64x64 32x32 16x16', type: 'image/x-icon' },
+          { src: '/favicon.png', sizes: '512x512', type: 'image/png' },
           { src: '/favicon.png', sizes: '192x192', type: 'image/png' },
-          { src: '/favicon.webp', sizes: '512x512', type: 'image/webp' },
           { src: '/favicon.webp', sizes: '512x512', type: 'image/webp', purpose: 'maskable' },
         ],
         start_url: '/',
+        scope: '/',
         display: 'standalone',
+        orientation: 'portrait-primary',
         share_target: {
           action: '/ingest',
           method: 'GET',
@@ -44,6 +47,7 @@ const config = defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,webp,woff2}'],
+        navigateFallback: null,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -55,11 +59,14 @@ const config = defineConfig({
           },
         ],
       },
+      devOptions: {
+        enabled: false,
+      },
     }),
   ],
   test: {
     include: ['./src/**/*.test.{ts,tsx}', './src/**/*.spec.{ts,tsx}'],
-    exclude: ['**/node_modules/**', '**/dist/**'],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
     environment: 'node',
     globals: true,
   },
