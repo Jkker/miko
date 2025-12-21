@@ -6,15 +6,11 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { toast } from 'sonner'
-import { Content } from '#/components/Content'
-import { commands, allTagsQuery } from '#/lib/db'
+import { ItemView } from '#/components/ItemView'
 import { useState, useEffect, useRef } from 'react'
-import { ContentHeader } from '#/components/ContentHeader'
 import { type ForageStatus } from '#/lib/forage'
 import { cn, normalizeUrl } from '#/lib/utils'
 import { Loader2, Check, X, Globe, Server, FileText, Link2, ChevronDown, Bug } from 'lucide-react'
-import { useLiveQuery } from '@tanstack/react-db'
-import { collectAvailableTags } from '#/lib/tags'
 
 /** Reusable home link button */
 function GoHomeButton({ variant = 'outline' }: { variant?: 'outline' | 'default' }) {
@@ -47,7 +43,7 @@ function IngestRoute() {
 
   const [isDeleted, setIsDeleted] = useState(false)
   const [forageStatus, setForageStatus] = useState<ForageStatus>({ phase: 'idle' })
-  const [tags, setTags] = useState<string[]>([])
+  const tags: string[] = []
   const [manualUrl, setManualUrl] = useState('')
   const urlInputRef = useRef<HTMLInputElement>(null)
 
@@ -57,10 +53,6 @@ function IngestRoute() {
     ...(text ? { text } : {}),
     ...(title ? { title } : {}),
   }
-
-  // Fetch available tags using live query
-  const { data: tagsData } = useLiveQuery(allTagsQuery)
-  const availableTags = collectAvailableTags(tagsData)
 
   // Check clipboard for URL on mount if no input provided
   useEffect(() => {
@@ -117,34 +109,11 @@ function IngestRoute() {
     enabled: shouldFetchContent,
   })
 
-  const handleTagsChange = async (newTags: string[]) => {
-    setTags(newTags)
-    if (data) {
-      const result = data as IngestResult
-      await commands.updateItemTags(result.id, newTags)
-    }
-  }
-
-  const handleCancel = async () => {
-    if (data) {
-      const result = data as IngestResult
-      try {
-        await commands.deleteItem(result.id)
-        setIsDeleted(true)
-        toast.info('Content deleted', {
-          description: 'The ingested content has been removed.',
-        })
-      } catch {
-        toast.error('Failed to delete content')
-      }
-    }
-  }
-
   const renderProgress = () => {
     if (forageStatus.phase === 'idle') return null
 
     return (
-      <div className="mb-6 p-4 bg-card rounded-lg border">
+      <div className="mb-6 p-4 bg-card rounded-lg border max-w-4xl mx-auto">
         <h3 className="text-sm font-medium mb-3">Fetching Content</h3>
         <div className="space-y-2">
           {/* Local Fetch Status */}
@@ -203,7 +172,7 @@ function IngestRoute() {
   const renderContent = () => {
     if (isDeleted) {
       return (
-        <div className="p-6 max-w-md mx-auto text-center">
+        <div className="p-6 max-w-md mx-auto text-center mt-12">
           <h2 className="text-xl font-bold text-foreground mb-4">Content Deleted</h2>
           <div className="space-x-2">
             <GoHomeButton />
@@ -215,7 +184,7 @@ function IngestRoute() {
 
     if (isLoading) {
       return (
-        <div className="max-w-4xl mx-auto space-y-6 pt-8">
+        <div className="max-w-4xl mx-auto space-y-6 pt-12 px-4">
           {renderProgress()}
           <div className="flex justify-between items-center">
             <Skeleton className="h-8 w-1/3" />
@@ -228,7 +197,7 @@ function IngestRoute() {
 
     if (isError) {
       return (
-        <div className="max-w-md mx-auto pt-12">
+        <div className="max-w-md mx-auto pt-24 px-4">
           {renderProgress()}
           <div className="p-6 text-center">
             <h2 className="text-xl font-bold text-destructive mb-2">Ingestion Failed</h2>
@@ -246,30 +215,36 @@ function IngestRoute() {
       const result = data as IngestResult
       return (
         <div className="space-y-4">
-          {/* Debug Info Accordion */}
-          <DebugAccordion
-            rawUrl={rawUrl}
-            normalizedUrl={normalizedUrl}
-            text={text}
-            title={title}
-            result={result}
-            forageStatus={forageStatus}
-          />
-
-          <Content
+          <ItemView
+            id={result.id}
             title={result.title}
             url={result.url}
             html={result.html}
             markdown={result.markdown}
-            view={view}
+            createdAt={Date.now()}
+            tags={tags}
+            view={view ?? 'html'}
+            isIngesting
+            onDelete={() => setIsDeleted(true)}
           />
+          <div className="px-4 pb-8">
+            {/* Debug Info Accordion */}
+            <DebugAccordion
+              rawUrl={rawUrl}
+              normalizedUrl={normalizedUrl}
+              text={text}
+              title={title}
+              result={result}
+              forageStatus={forageStatus}
+            />
+          </div>
         </div>
       )
     }
 
     // No valid params - show manual input form
     return (
-      <div className="p-6 max-w-md mx-auto pt-12">
+      <div className="p-6 max-w-md mx-auto pt-24">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center size-16 rounded-full bg-primary/10 mb-4">
             <Link2 className="size-8 text-primary" />
@@ -304,34 +279,7 @@ function IngestRoute() {
     )
   }
 
-  const ingestResult = data as IngestResult | undefined
-
-  return (
-    <div className="min-h-screen bg-background pb-20">
-      <ContentHeader
-        title={ingestResult?.title}
-        url={ingestResult?.url}
-        view={view ?? 'html'}
-        tags={tags}
-        onTagsChange={handleTagsChange}
-        availableTags={availableTags}
-        actions={
-          ingestResult && !isDeleted ? (
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={handleCancel}
-              title="Cancel and delete content"
-            >
-              <X className="size-4" />
-              <span className="ml-1 hidden sm:inline">Cancel</span>
-            </Button>
-          ) : null
-        }
-      />
-      <main className="p-4 md:p-8 overflow-x-hidden">{renderContent()}</main>
-    </div>
-  )
+  return <div className="min-h-screen bg-background pb-20">{renderContent()}</div>
 }
 
 interface StatusRowProps {
