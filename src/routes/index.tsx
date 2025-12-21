@@ -117,9 +117,9 @@ function Home() {
               <ThemeToggle />
               <InstallPWA />
               <Button asChild variant="ghost" size="sm">
-                <Link to="/ingest">
-                  <Plus className="size-4 mr-1" />
-                  Add
+                <Link to="/ingest" title="Add content">
+                  <Plus className="size-4" />
+                  <span className="ml-1 hidden sm:inline">Add</span>
                 </Link>
               </Button>
             </div>
@@ -281,6 +281,7 @@ function ItemCard({ item, searchResult, allTags, onTagsChange, onDelete }: ItemC
           size="icon"
           className="size-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10"
           onClick={handleDelete}
+          title="Delete article"
         >
           <Trash2 className="size-4" />
         </Button>

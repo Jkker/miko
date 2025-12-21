@@ -251,17 +251,15 @@ function IngestRoute() {
         <div className="space-y-4">
           {/* Tag Editor */}
           {shouldShowTagEditor && (
-            <div className="max-w-4xl mx-auto">
-              <div className="p-4 bg-card rounded-lg border">
-                <label className="text-sm font-medium mb-2 block">Tags</label>
-                <TagSelect
-                  value={tags}
-                  onChange={handleTagsChange}
-                  availableTags={availableTags}
-                  autoFocus
-                  placeholder="Add tags to organize this content..."
-                />
-              </div>
+            <div className="max-w-4xl mx-auto space-y-2">
+              <label className="text-sm font-medium">Tags</label>
+              <TagSelect
+                value={tags}
+                onChange={handleTagsChange}
+                availableTags={availableTags}
+                autoFocus
+                placeholder="Add tags to organize this content..."
+              />
             </div>
           )}
 
@@ -333,8 +331,14 @@ function IngestRoute() {
         view={view ?? 'html'}
         actions={
           ingestResult && !isDeleted ? (
-            <Button variant="destructive" size="sm" onClick={handleCancel}>
-              Cancel
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleCancel}
+              title="Cancel and delete content"
+            >
+              <X className="size-4" />
+              <span className="ml-1 hidden sm:inline">Cancel</span>
             </Button>
           ) : null
         }

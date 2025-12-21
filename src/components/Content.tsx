@@ -1,4 +1,3 @@
-import { Card, CardContent } from '@/components/ui/card'
 import DOMPurify from 'dompurify'
 
 export function Content({
@@ -17,38 +16,39 @@ export function Content({
 
   if (!content) {
     return (
-      <Card className="w-full max-w-5xl mx-auto mt-4 overflow-visible">
-        <CardContent className="p-8 text-center text-muted-foreground">
-          No content available
-        </CardContent>
-      </Card>
+      <div className="w-full max-w-5xl mx-auto mt-4 text-center text-muted-foreground">
+        No content available
+      </div>
     )
   }
 
   return (
-    <Card className="w-full max-w-5xl mx-auto shadow-sm border-border overflow-visible">
+    <section className="w-full max-w-5xl mx-auto">
       {view === 'markdown' ? (
-        <CardContent className="p-6 md:p-8">
+        <div className="rounded-xl border border-border/60 bg-muted/30 p-4 md:p-6">
           <pre
             aria-label={title}
-            className="text-sm font-mono leading-relaxed whitespace-pre-wrap text-foreground/90 overflow-auto"
+            className="text-sm font-mono leading-relaxed whitespace-pre-wrap text-foreground/90 overflow-x-auto"
           >
             {content}
           </pre>
-        </CardContent>
+        </div>
       ) : (
-        <CardContent className="p-0">
-          <article
-            aria-label={title}
-            className="prose prose-sm md:prose-base max-w-none bg-white text-black dark:bg-card dark:text-foreground break-words"
-          >
-            <div
-              className="p-4 md:p-8"
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }}
-            />
-          </article>
-        </CardContent>
+        <article
+          aria-label={title}
+          className="
+            prose prose-sm sm:prose-base lg:prose-lg max-w-none text-foreground
+            prose-a:break-words prose-blockquote:border-l prose-pre:bg-muted/50
+            prose-pre:whitespace-pre-wrap prose-pre:break-words prose-code:break-words
+            prose-img:max-w-full prose-hr:border-border
+          "
+        >
+          <div
+            className="rounded-xl border border-border/60 bg-card/70 p-4 md:p-6 overflow-x-auto"
+            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }}
+          />
+        </article>
       )}
-    </Card>
+    </section>
   )
 }
