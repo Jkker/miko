@@ -17,7 +17,7 @@ import { InstallPWA } from '#/components/InstallPWA'
 import { Badge } from '#/components/ui/badge'
 import { Input } from '#/components/ui/input'
 import { Button } from '#/components/ui/button'
-import { Search, Plus, Trash2 } from 'lucide-react'
+import { Search, Plus, Trash2, Settings } from 'lucide-react'
 import { toast } from 'sonner'
 import { ThemeToggle } from '#/components/ThemeToggle'
 
@@ -116,6 +116,11 @@ function Home() {
             <div className="flex gap-2 items-center">
               <ThemeToggle />
               <InstallPWA />
+              <Button asChild variant="ghost" size="icon" title="Settings">
+                <Link to="/settings">
+                  <Settings className="size-4" />
+                </Link>
+              </Button>
               <Button asChild variant="ghost" size="sm">
                 <Link to="/ingest" title="Add content">
                   <Plus className="size-4" />
