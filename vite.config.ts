@@ -8,7 +8,7 @@ import BabelPluginReactCompiler from 'babel-plugin-react-compiler'
 import { VitePWA } from 'vite-plugin-pwa'
 import { cloudflare } from '@cloudflare/vite-plugin'
 
-const config = defineConfig({
+export default defineConfig({
   plugins: [
     process.env.VITEST ? undefined : cloudflare({ viteEnvironment: { name: 'ssr' } }),
     devtools(),
@@ -17,7 +17,12 @@ const config = defineConfig({
     tanstackStart(),
     viteReact({ babel: { plugins: [BabelPluginReactCompiler] } }),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      outDir: 'dist/client',
       registerType: 'autoUpdate',
+      injectRegister: 'auto',
       includeAssets: ['favicon.ico', 'favicon.png', 'favicon.webp'],
       manifest: {
         name: 'miko',
@@ -45,19 +50,9 @@ const config = defineConfig({
           },
         },
       },
-      workbox: {
+      injectManifest: {
         globPatterns: ['**/*.{js,css,html,ico,png,webp,woff2}'],
-        navigateFallback: null,
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-cache',
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-            },
-          },
-        ],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
       devOptions: {
         enabled: false,
@@ -74,5 +69,3 @@ const config = defineConfig({
     include: ['react/jsx-runtime', 'react', 'react-dom'],
   },
 })
-
-export default config

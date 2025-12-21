@@ -13,6 +13,7 @@ import {
 import { HighlightedText } from '@/components/HighlightedText'
 import { TagFilter, extractTags } from '@/components/TagFilter'
 import { TagEditButton } from '@/components/ui/tag-select'
+import { InstallPWA } from '@/components/InstallPWA'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -101,12 +102,15 @@ function Home() {
         <div className="max-w-4xl mx-auto space-y-3">
           <div className="flex justify-between items-center">
             <h1 className="text-2xl font-bold text-foreground">miko</h1>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/ingest">
-                <Plus className="size-4 mr-1" />
-                Add
-              </Link>
-            </Button>
+            <div className="flex gap-2">
+              <InstallPWA />
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/ingest">
+                  <Plus className="size-4 mr-1" />
+                  Add
+                </Link>
+              </Button>
+            </div>
           </div>
 
           {/* Search */}
