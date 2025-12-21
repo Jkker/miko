@@ -10,7 +10,6 @@ import { Content } from '#/components/Content'
 import { commands, allTagsQuery } from '#/lib/db'
 import { useState, useEffect, useRef } from 'react'
 import { ContentHeader } from '#/components/ContentHeader'
-import { TagSelect } from '#/components/ui/tag-select'
 import { type ForageStatus } from '#/lib/forage'
 import { cn, normalizeUrl } from '#/lib/utils'
 import { Loader2, Check, X, Globe, Server, FileText, Link2, ChevronDown, Bug } from 'lucide-react'
@@ -117,8 +116,6 @@ function IngestRoute() {
     refetchOnWindowFocus: false,
     enabled: shouldFetchContent,
   })
-
-  const shouldShowTagEditor = Boolean(data && !isDeleted)
 
   const handleTagsChange = async (newTags: string[]) => {
     setTags(newTags)
@@ -249,20 +246,6 @@ function IngestRoute() {
       const result = data as IngestResult
       return (
         <div className="space-y-4">
-          {/* Tag Editor */}
-          {shouldShowTagEditor && (
-            <div className="max-w-4xl mx-auto space-y-2">
-              <label className="text-sm font-medium">Tags</label>
-              <TagSelect
-                value={tags}
-                onChange={handleTagsChange}
-                availableTags={availableTags}
-                autoFocus
-                placeholder="Add tags to organize this content..."
-              />
-            </div>
-          )}
-
           {/* Debug Info Accordion */}
           <DebugAccordion
             rawUrl={rawUrl}
@@ -329,6 +312,9 @@ function IngestRoute() {
         title={ingestResult?.title}
         url={ingestResult?.url}
         view={view ?? 'html'}
+        tags={tags}
+        onTagsChange={handleTagsChange}
+        availableTags={availableTags}
         actions={
           ingestResult && !isDeleted ? (
             <Button
