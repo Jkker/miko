@@ -82,9 +82,28 @@ export const playwrightForage = createServerFn({ method: 'POST' })
       browserInstance = browser
 
       const page = await browser.newPage()
+
+      // Make it look more like a real browser
+      await page.setExtraHTTPHeaders({
+        'Accept-Language': 'en-US,en;q=0.9',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      })
+
       try {
-        await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 })
-        await page.waitForTimeout(2000)
+        // Try navigation with some tolerance
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 })
+
+        // Wait for it to settle more naturally
+        try {
+          await page.waitForLoadState('networkidle', { timeout: 10000 })
+        } catch {
+          // Ignore networkidle timeout, we might have content anyway
+        }
+
+        // Specific wait for GitHub/SPA-like sites
+        await page.waitForTimeout(3000)
+
         const html = await page.content()
         await page.close()
         return { status: 'success', html }

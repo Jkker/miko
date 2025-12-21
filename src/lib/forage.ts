@@ -169,12 +169,66 @@ export const forageWithProgress = createClientOnlyFn(
 
       const doc = new DOMParser().parseFromString(html, 'text/html')
 
-      // Basic cleanup for GitHub specifically if needed, but Readability usually handles it
-      const result = new Readability(doc).parse()
+      // Remove noise that confuses readability/turndown
+      const noiseSelectors = [
+        'nav',
+        'footer',
+        'header',
+        'script',
+        'style',
+        'noscript',
+        'iframe',
+        '.gh-header-show',
+        '.AppHeader',
+        '.AppFooter',
+        '.v-align-middle', // Often used for icons/badges in GH
+      ]
+      noiseSelectors.forEach((s) => doc.querySelectorAll(s).forEach((el) => el.remove()))
+
+      // Specific targets for GitHub/shadcn to help Readability
+      const contentSelectors = [
+        'article',
+        'main',
+        '.repository-content',
+        '.markdown-body',
+        '[role="main"]',
+      ]
+
+      let targetDoc = doc
+      for (const selector of contentSelectors) {
+        const found = doc.querySelector(selector)
+        if (found && found.textContent && found.textContent.length > 200) {
+          // If we find a strong content signal, we can prune the doc to just that
+          // but moz-readability usually does this better if we keep the whole cleaned doc.
+          // However, for GitHub, .repository-content is much cleaner.
+          break
+        }
+      }
+
+      // Readability usually handles the rest
+      const reader = new Readability(doc, {
+        charThreshold: 20,
+      })
+      const result = reader.parse()
 
       if (!result || !result.content) {
         console.error('[forage] Readability failed to parse content')
-        throw new Error('Failed to parse article')
+
+        // Fallback: if readability fails, try to just take the main content or body
+        const fallback = doc.querySelector('article') || doc.querySelector('main') || doc.body
+        if (!fallback || !fallback.textContent?.trim()) {
+          throw new Error('Could not extract readable content from this page.')
+        }
+
+        onProgress?.({ phase: 'complete', source })
+
+        const title = doc.title || 'Untitled'
+        return {
+          content: fallback.innerHTML,
+          markdown: new TurndownService().turndown(fallback.innerHTML),
+          title,
+          source,
+        }
       }
 
       const { content, title: parsedTitle, excerpt: parsedExcerpt } = result
