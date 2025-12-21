@@ -164,8 +164,8 @@ function Home() {
       </header>
 
       {/* Content */}
-      <main className="max-w-4xl mx-auto p-4">
-        <div className="grid gap-4 md:grid-cols-2">
+      <main className="max-w-4xl mx-auto md:p-4">
+        <div className="flex flex-col">
           {displayItems.map(({ item, searchResult }) => (
             <ItemCard
               key={item.id}
@@ -178,7 +178,7 @@ function Home() {
           ))}
 
           {displayItems.length === 0 && (
-            <div className="col-span-full text-center text-muted-foreground py-20 bg-card rounded-xl border border-dashed">
+            <div className="mx-4 text-center text-muted-foreground py-20 bg-card rounded-xl border border-dashed">
               {searchQuery || selectedTags.length > 0 ? (
                 <>
                   <p>No items match your search.</p>
@@ -229,63 +229,81 @@ function ItemCard({ item, searchResult, allTags, onTagsChange, onDelete }: ItemC
   }
 
   return (
-    <div className="relative group">
-      <Link
-        to="/$id"
-        params={{ id: item.id }}
-        className="block p-5 bg-card rounded-xl shadow-sm border border-border hover:shadow-md hover:border-primary/20 transition-all overflow-hidden"
-      >
-        <h2 className="text-lg font-bold mb-2 text-foreground line-clamp-2 pr-16 break-words">
-          <HighlightedText segments={titleSegments} />
-        </h2>
-
-        <p className="text-muted-foreground text-sm mb-3 line-clamp-3">
-          <HighlightedText segments={excerptSegments} />
-        </p>
-
-        {/* Tags */}
-        {item.tags && item.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1 mb-3 overflow-hidden max-h-14">
-            {item.tags.map((tag) => (
-              <Badge key={tag} variant="secondary" className="text-xs truncate max-w-[120px]">
-                {tag}
-              </Badge>
-            ))}
+    <article className="group relative flex flex-col bg-card hover:bg-accent/5 transition-colors border-b last:border-0 md:border md:rounded-2xl md:shadow-sm md:hover:shadow-md md:hover:border-primary/20 overflow-hidden">
+      <Link to="/$id" params={{ id: item.id }} className="flex flex-col p-4 md:p-5 h-full">
+        <div className="flex justify-between items-start gap-4 mb-2">
+          <h2 className="text-base md:text-lg font-bold text-foreground line-clamp-2 leading-snug flex-1">
+            <HighlightedText segments={titleSegments} />
+          </h2>
+          <div className="flex items-center gap-1 shrink-0">
+            <TagEditButton
+              tags={item.tags ?? []}
+              onTagsChange={onTagsChange}
+              availableTags={allTags}
+              className="size-8 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 text-muted-foreground hover:text-destructive md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+              onClick={handleDelete}
+            >
+              <Trash2 className="size-4" />
+            </Button>
           </div>
+        </div>
+
+        {item.excerpt && (
+          <p className="text-muted-foreground text-sm line-clamp-2 md:line-clamp-3 mb-4 leading-relaxed">
+            <HighlightedText segments={excerptSegments} />
+          </p>
         )}
 
-        <div className="flex justify-between items-center text-xs">
-          <span className="text-muted-foreground">
-            {new Date(item.createdAt).toLocaleDateString()}
-          </span>
-          <span
-            className={cn(
-              'px-2 py-1 rounded-full font-medium',
-              item.status === 'saved'
-                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                : item.status === 'failed'
-                  ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                  : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-            )}
-          >
-            {item.status}
-          </span>
+        <div className="mt-auto flex flex-col gap-3">
+          {item.tags && item.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {item.tags.map((tag) => (
+                <Badge
+                  key={tag}
+                  variant="secondary"
+                  className="text-[10px] md:text-xs font-medium px-2 py-0 h-5 bg-muted/50 border-none text-muted-foreground"
+                >
+                  {tag}
+                </Badge>
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center gap-3 text-[10px] md:text-xs text-muted-foreground font-medium">
+              <span>
+                {new Date(item.createdAt).toLocaleDateString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                  year: item.createdAt < Date.now() - 31536000000 ? 'numeric' : undefined,
+                })}
+              </span>
+              {item.url && (
+                <span className="truncate max-w-[120px] md:max-w-[200px]">
+                  {new URL(item.url).hostname.replace(/^www\./, '')}
+                </span>
+              )}
+            </div>
+
+            <div
+              className={cn(
+                'size-2 rounded-full',
+                item.status === 'saved'
+                  ? 'bg-green-500'
+                  : item.status === 'failed'
+                    ? 'bg-red-500'
+                    : 'bg-yellow-500',
+              )}
+              title={item.status}
+            />
+          </div>
         </div>
       </Link>
-
-      {/* Action buttons */}
-      <div className="absolute top-3 right-3 flex gap-1">
-        <TagEditButton tags={item.tags ?? []} onTagsChange={onTagsChange} availableTags={allTags} />
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10"
-          onClick={handleDelete}
-          title="Delete article"
-        >
-          <Trash2 className="size-4" />
-        </Button>
-      </div>
-    </div>
+    </article>
   )
 }

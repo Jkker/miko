@@ -5,7 +5,6 @@ import { Content } from '#/components/Content'
 import { type } from 'arktype'
 import { ContentHeader } from '#/components/ContentHeader'
 import { Button } from '#/components/ui/button'
-import { TagSelect } from '#/components/ui/tag-select'
 import { collectAvailableTags } from '#/lib/tags'
 import { toast } from 'sonner'
 import { useState } from 'react'
@@ -62,6 +61,10 @@ function ItemRoute() {
       <ContentHeader
         {...item}
         view={view}
+        tags={item.tags ?? []}
+        onTagsChange={handleTagsChange}
+        availableTags={availableTags}
+        createdAt={item.createdAt}
         actions={
           <Button
             variant="destructive"
@@ -76,15 +79,6 @@ function ItemRoute() {
         }
       />
       <main className="flex-1 p-4 md:p-8 space-y-4 overflow-x-hidden">
-        <div className="max-w-4xl mx-auto space-y-2">
-          <label className="text-sm font-medium">Tags</label>
-          <TagSelect
-            value={item.tags ?? []}
-            onChange={handleTagsChange}
-            availableTags={availableTags}
-            placeholder="Add tags to organize this article..."
-          />
-        </div>
         <Content
           title={item.title}
           url={item.url}
