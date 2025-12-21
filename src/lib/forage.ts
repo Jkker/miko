@@ -199,18 +199,19 @@ export const forageWithProgress = createClientOnlyFn(
         const found = doc.querySelector(selector)
         if (found && found.textContent && found.textContent.length > 200) {
           // If we find a strong content signal, we can prune the doc to just that
-          // but moz-readability usually does this better if we keep the whole cleaned doc.
-          // However, for GitHub, .repository-content is much cleaner.
+          // create a new doc from the found element to isolate content
+          const newDoc = document.implementation.createHTMLDocument(doc.title)
+          newDoc.body.innerHTML = found.innerHTML
+          targetDoc = newDoc
           break
         }
       }
 
       // Readability usually handles the rest
-      const reader = new Readability(doc, {
+      const reader = new Readability(targetDoc, {
         charThreshold: 20,
       })
       const result = reader.parse()
-
       if (!result || !result.content) {
         console.error('[forage] Readability failed to parse content')
 
