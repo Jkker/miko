@@ -177,8 +177,8 @@ export const forageWithProgress = createClientOnlyFn(
 
           const fallback = doc.querySelector('article') || doc.querySelector('main') || doc.body
 
-          if (!fallback || !fallback.textContent?.trim()) {
-            throw new Error('Could not extract readable content from this page.')
+          if (!fallback) {
+            throw new Error('Could not extract any content from this page.')
           }
 
           onProgress?.({ phase: 'complete', source })

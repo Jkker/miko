@@ -61,8 +61,9 @@ async function getBrowser() {
 export const playwrightForage = createServerFn({ method: 'POST' })
   .inputValidator((url: string) => url)
   .handler(async ({ data: url }): Promise<PlaywrightForageResult> => {
+    let directFetchInfo = ''
+
     // 1. Try DIRECT fetch from Worker first.
-    // This avoids CORS and doesn't hit Browser Rendering limits.
     try {
       console.log(`[server-fetch] Trying direct request for: ${url}`)
       const res = await fetch(url, {
@@ -76,21 +77,25 @@ export const playwrightForage = createServerFn({ method: 'POST' })
 
       if (res.ok) {
         const html = await res.text()
-        // If we got substantial HTML, return it immediately
-        if (html.length > 2000 && !html.includes('Cloudflare') && !html.includes('captcha')) {
+        // Reduced threshold to 500 chars to support SPAs/small valid pages.
+        // Check for common Cloudflare challenge indicators.
+        const isChallenged =
+          html.includes('cf-challenge') ||
+          html.includes('id="challenge-error-title"') ||
+          html.includes('captcha')
+        if (html.length > 500 && !isChallenged) {
           console.log(`[server-fetch] Direct success: ${html.length} chars`)
           return { status: 'success', html, source: 'direct' }
         }
-        console.warn(
-          `[server-fetch] Direct result too small or challenged (${html.length} chars). Falling back to Playwright.`,
-        )
+        directFetchInfo = `Direct fetch returned ${html.length} chars (too small or challenged).`
+        console.warn(`[server-fetch] ${directFetchInfo} Falling back to Playwright.`)
       } else {
-        console.warn(
-          `[server-fetch] Direct request failed with status: ${res.status}. Falling back to Playwright.`,
-        )
+        directFetchInfo = `Direct fetch failed with status: ${res.status}.`
+        console.warn(`[server-fetch] ${directFetchInfo} Falling back to Playwright.`)
       }
-    } catch (err) {
-      console.error(`[server-fetch] Direct request error:`, err)
+    } catch (err: any) {
+      directFetchInfo = `Direct fetch error: ${err.message || String(err)}.`
+      console.error(`[server-fetch]`, err)
     }
 
     // 2. Fallback to Playwright
@@ -98,7 +103,6 @@ export const playwrightForage = createServerFn({ method: 'POST' })
     try {
       try {
         const limits = await playwright.limits(env.PLAYWRIGHT)
-
         if (limits.allowedBrowserAcquisitions === 0 && limits.activeSessions.length === 0) {
           return {
             status: 'rate-limited',
@@ -135,7 +139,7 @@ export const playwrightForage = createServerFn({ method: 'POST' })
       }
     } catch (err: any) {
       const errMsg = err.message || String(err)
-      console.error(`[playwright] Failed:`, errMsg)
+      console.error(`[playwright] Failed at ${url}:`, errMsg)
 
       if (browserInstance) {
         try {
@@ -151,10 +155,13 @@ export const playwrightForage = createServerFn({ method: 'POST' })
         return {
           status: 'rate-limited',
           retryAfter: 30000,
-          message: 'Rate limit hit during browser operation.',
+          message: `Rate limit hit during browser operation: ${errMsg}`,
         }
       }
 
-      return { status: 'error', message: errMsg }
+      return {
+        status: 'error',
+        message: `Both failed. ${directFetchInfo} Playwright failed: ${errMsg}`,
+      }
     }
   })
