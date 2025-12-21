@@ -8,13 +8,14 @@ import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import { Content } from '@/components/Content'
 import { commands, allTagsQuery } from '@/lib/db'
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ContentHeader } from '@/components/ContentHeader'
 import { TagSelect } from '@/components/ui/tag-select'
 import { type ForageStatus } from '@/lib/forage'
 import { cn, normalizeUrl } from '@/lib/utils'
 import { Loader2, Check, X, Globe, Server, FileText, Link2 } from 'lucide-react'
 import { useLiveQuery } from '@tanstack/react-db'
+import { collectAvailableTags } from '@/lib/tags'
 
 /** Reusable home link button */
 function GoHomeButton({ variant = 'outline' }: { variant?: 'outline' | 'default' }) {
@@ -48,7 +49,6 @@ function IngestRoute() {
   const [isDeleted, setIsDeleted] = useState(false)
   const [forageStatus, setForageStatus] = useState<ForageStatus>({ phase: 'idle' })
   const [tags, setTags] = useState<string[]>([])
-  const [showTagEditor, setShowTagEditor] = useState(false)
   const [manualUrl, setManualUrl] = useState('')
   const urlInputRef = useRef<HTMLInputElement>(null)
 
@@ -61,17 +61,7 @@ function IngestRoute() {
 
   // Fetch available tags using live query
   const { data: tagsData } = useLiveQuery(allTagsQuery)
-  const availableTags = useMemo(() => {
-    const tagSet = new Set<string>()
-    for (const item of tagsData) {
-      if (item.tags) {
-        for (const tag of item.tags) {
-          tagSet.add(tag)
-        }
-      }
-    }
-    return Array.from(tagSet).sort()
-  }, [tagsData])
+  const availableTags = collectAvailableTags(tagsData)
 
   // Check clipboard for URL on mount if no input provided
   useEffect(() => {
@@ -128,12 +118,7 @@ function IngestRoute() {
     enabled: shouldFetchContent,
   })
 
-  // Auto-show tag editor on success
-  useEffect(() => {
-    if (data && !isDeleted) {
-      setShowTagEditor(true)
-    }
-  }, [data, isDeleted])
+  const shouldShowTagEditor = Boolean(data && !isDeleted)
 
   const handleTagsChange = async (newTags: string[]) => {
     setTags(newTags)
@@ -265,7 +250,7 @@ function IngestRoute() {
       return (
         <div className="space-y-4">
           {/* Tag Editor */}
-          {showTagEditor && (
+          {shouldShowTagEditor && (
             <div className="max-w-4xl mx-auto">
               <div className="p-4 bg-card rounded-lg border">
                 <label className="text-sm font-medium mb-2 block">Tags</label>
