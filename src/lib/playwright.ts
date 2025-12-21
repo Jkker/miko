@@ -77,17 +77,18 @@ export const playwrightForage = createServerFn({ method: 'POST' })
 
       if (res.ok) {
         const html = await res.text()
-        // Reduced threshold to 500 chars to support SPAs/small valid pages.
-        // Check for common Cloudflare challenge indicators.
+        // Very permissive: if we get any HTML, try it.
+        // Cloudflare challenge pages are usually very distinct.
         const isChallenged =
-          html.includes('cf-challenge') ||
+          html.includes('id="challenge-running"') ||
           html.includes('id="challenge-error-title"') ||
-          html.includes('captcha')
-        if (html.length > 500 && !isChallenged) {
+          html.includes('cf-challenge')
+
+        if (html.length > 100 && !isChallenged) {
           console.log(`[server-fetch] Direct success: ${html.length} chars`)
           return { status: 'success', html, source: 'direct' }
         }
-        directFetchInfo = `Direct fetch returned ${html.length} chars (too small or challenged).`
+        directFetchInfo = `Direct fetch returned ${html.length} chars${isChallenged ? ' (detected challenge)' : ' (too small)'}.`
         console.warn(`[server-fetch] ${directFetchInfo} Falling back to Playwright.`)
       } else {
         directFetchInfo = `Direct fetch failed with status: ${res.status}.`
