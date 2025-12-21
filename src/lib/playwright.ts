@@ -1,4 +1,5 @@
 import * as playwright from '@cloudflare/playwright'
+import type { Browser, Page } from '@cloudflare/playwright'
 import { createServerFn } from '@tanstack/react-start'
 import { env } from 'cloudflare:workers'
 
@@ -20,12 +21,6 @@ function hasSessionId(x: unknown): x is { sessionId?: string } {
   return typeof x === 'object' && x !== null && 'sessionId' in x
 }
 
-function hasNewPage(
-  x: unknown,
-): x is { newPage: () => Promise<unknown>; close?: () => Promise<void> } {
-  return typeof x === 'object' && x !== null && 'newPage' in x
-}
-
 /**
  * Result of a playwright forage attempt
  */
@@ -43,7 +38,7 @@ const COMMON_HEADERS = {
 /**
  * Attempt to find and connect to an existing session, or launch a new one.
  */
-async function getBrowser(): Promise<{ browser: unknown; isNew: boolean }> {
+async function getBrowser(): Promise<{ browser: Browser; isNew: boolean }> {
   let sessions: Array<{ sessionId?: string }> = []
   const endpoint = env.PLAYWRIGHT
   if (!endpoint) {
@@ -74,7 +69,7 @@ async function getBrowser(): Promise<{ browser: unknown; isNew: boolean }> {
       if (!endpoint) break
       if (typeof session.sessionId !== 'string') continue
       const browser = await playwright.connect(endpoint, session.sessionId)
-      return { browser: browser as unknown, isNew: false }
+      return { browser, isNew: false }
     } catch {
       // Continue
     }
@@ -143,17 +138,8 @@ export const playwrightForage = createServerFn({ method: 'POST' })
     }
 
     // 2. Fallback to Playwright
-    type PlaywrightPage = {
-      setExtraHTTPHeaders: (h: Record<string, string>) => Promise<void>
-      goto: (u: string, opts?: unknown) => Promise<void>
-      waitForTimeout: (n: number) => Promise<void>
-      content: () => Promise<string>
-      close: () => Promise<void>
-      isClosed?: () => boolean
-    }
-
-    type PlaywrightBrowser = { newPage: () => Promise<PlaywrightPage>; close?: () => Promise<void> }
-    let browserInstance: PlaywrightBrowser | null = null
+    let browserInstance: Browser | null = null
+    let page: Page | null = null
     try {
       try {
         const endpoint = env.PLAYWRIGHT
@@ -176,10 +162,9 @@ export const playwrightForage = createServerFn({ method: 'POST' })
       }
 
       const { browser } = await getBrowser()
-      if (!hasNewPage(browser)) throw new Error('No browser available')
       browserInstance = browser
 
-      const page = await browserInstance.newPage()
+      page = await browserInstance.newPage()
       await page.setExtraHTTPHeaders(COMMON_HEADERS)
 
       try {
@@ -188,25 +173,25 @@ export const playwrightForage = createServerFn({ method: 'POST' })
         await page.waitForTimeout(3000) // Wait for hydration
 
         const html = await page.content()
-        try {
-          await page.close()
-        } catch {}
         return { status: 'success', html, source: 'playwright' }
       } finally {
-        try {
-          await page.close()
-        } catch {}
+        if (page && !page.isClosed?.()) {
+          try {
+            await page.close()
+          } catch {}
+        }
       }
     } catch (err: unknown) {
       const e = extractErrorInfo(err)
       const errMsg = e.message || String(err)
       console.error(`[playwright] Failed at ${url}:`, errMsg)
 
-      if (browserInstance) {
-        try {
-          await browserInstance.close()
-        } catch {}
-      }
+      try {
+        await page?.close()
+      } catch {}
+      try {
+        await browserInstance?.close()
+      } catch {}
 
       if (
         errMsg.includes('429') ||
