@@ -2,26 +2,24 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "miko",
   "compatibility_date": "2025-12-17",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
+  "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
   "workers_dev": true,
   "preview_urls": true,
   "browser": {
-    "binding": "PLAYWRIGHT"
+    "binding": "PLAYWRIGHT",
   },
   "assets": {
     "directory": "dist/client",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
   },
   "observability": {
-    "enabled": true
+    "enabled": true,
   },
   "routes": [
     {
       "pattern": "miko.erry.dev",
-      "custom_domain": true
-    }
-  ]
+      "custom_domain": true,
+    },
+  ],
 }

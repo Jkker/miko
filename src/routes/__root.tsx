@@ -42,6 +42,14 @@ export const Route = createRootRoute({
         name: 'description',
         content: 'I save whatever you share with me.',
       },
+      {
+        name: 'apple-mobile-web-app-capable',
+        content: 'yes',
+      },
+      {
+        name: 'apple-mobile-web-app-status-bar-style',
+        content: 'default',
+      },
     ],
     links: [
       {
@@ -51,6 +59,10 @@ export const Route = createRootRoute({
       {
         rel: 'manifest',
         href: '/manifest.webmanifest',
+      },
+      {
+        rel: 'apple-touch-icon',
+        href: '/favicon.png',
       },
     ],
   }),

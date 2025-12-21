@@ -68,6 +68,26 @@ test.describe('Ingest Page', () => {
     await goHomeButton.click()
     await expect(page).toHaveURL('/')
   })
+
+  test('should ingest content and show it on homepage', async ({ page }) => {
+    // 1. Go to ingest page with a direct URL (using a data URL to be fast and reliable)
+    const testTitle = 'Test Content ' + Date.now()
+    const testText = 'This is some test content that should be saved.'
+    await page.goto(
+      `/ingest?text=${encodeURIComponent(testText)}&title=${encodeURIComponent(testTitle)}`,
+    )
+
+    // 2. Wait for content to be "saved" (it happens automatically in this route if text/title provided)
+    await expect(page.locator('h1')).toContainText(testTitle)
+
+    // 3. Go back home
+    await page.click('text=miko') // Click logo to go home
+    await expect(page).toHaveURL('/')
+
+    // 4. Verify item is in the list
+    await expect(page.locator('text=No items saved yet')).not.toBeVisible()
+    await expect(page.locator(`text=${testTitle}`)).toBeVisible()
+  })
 })
 
 test.describe('PWA Manifest', () => {

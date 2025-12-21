@@ -2,8 +2,14 @@
   "name": "miko",
   "short_name": "miko",
   "description": "Read it later, everywhere.",
-  "theme_color": "#0b0b0f",
-  "background_color": "#0b0b0f",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "user_preferences": {
+    "color_scheme_dark": {
+      "theme_color": "#0b0b0f",
+      "background_color": "#0b0b0f"
+    }
+  },
   "icons": [
     {
       "src": "/favicon.ico",
