@@ -5,9 +5,30 @@ A modern web content saver built with TanStack Start on Cloudflare Workers.
 ## Features
 
 - **Cloudflare-First**: Deploys to Cloudflare Workers with Browser Rendering for web scraping
-- **Multi-Provider Scraping**: Direct fetch, Cloudflare Browser Rendering, and fallback providers
+- **Client-Side Provider Management**: Configure and manage multiple scraping providers from the UI
+- **Multi-Provider Racing**: All enabled providers race concurrently - first success wins
 - **Offline First**: RxDB for local storage with full offline support
 - **PWA Ready**: Installable progressive web app
+
+## Provider Architecture
+
+The client manages and load-balances between multiple content providers:
+
+| Provider               | Description                           | Rate Limits        |
+| ---------------------- | ------------------------------------- | ------------------ |
+| **Cloudflare Browser** | Default, deployed with frontend       | Cloudflare limits  |
+| **Direct Fetch**       | Client-side fetch (CORS dependent)    | None               |
+| **CORS Proxies**       | corsproxy.io, allorigins.win, cors.sh | Service limits     |
+| **Patchright Server**  | Self-hosted anti-detection browser    | None (self-hosted) |
+| **Browserless.io**     | Cloud browser API                     | API limits         |
+| **Firecrawl**          | AI-powered scraping API               | API limits         |
+
+### How It Works
+
+1. When fetching content, the client races all enabled providers concurrently
+2. The first successful response wins
+3. Failed providers are tracked with stats and can be auto-disabled on rate limits
+4. Configure providers in Settings → Provider Settings
 
 ## Quick Start
 
@@ -30,16 +51,18 @@ pnpm wrangler:dev
 pnpm deploy
 ```
 
-## Self-Hosted Backend (Optional)
+## Self-Hosted Patchright Server
 
-For cases where you need a self-hosted backend (e.g., to avoid Cloudflare rate limits), a containerized Hono server is available:
+For full control over web scraping without rate limits, deploy your own Patchright server:
 
 ```bash
 cd packages/server
 docker compose up -d
 ```
 
-See [packages/server/README.md](./packages/server/README.md) for details on the self-hosted server.
+Then add it as a provider in Settings with endpoint: `http://your-server:3001`
+
+See [packages/server/README.md](./packages/server/README.md) for full documentation.
 
 ## Tech Stack
 

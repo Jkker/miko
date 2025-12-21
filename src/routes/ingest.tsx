@@ -10,7 +10,19 @@ import { toast } from 'sonner'
 import { ItemView } from '#/components/ItemView'
 import { useState, useEffect, useRef } from 'react'
 import { cn, normalizeUrl } from '#/lib/utils'
-import { Loader2, Check, X, Globe, Server, FileText, Link2, ChevronDown, Bug } from 'lucide-react'
+import {
+  Loader2,
+  Check,
+  X,
+  Globe,
+  Server,
+  FileText,
+  Link2,
+  ChevronDown,
+  Bug,
+  Zap,
+  Cloud,
+} from 'lucide-react'
 
 /** Reusable home link button */
 function GoHomeButton({ variant = 'outline' }: { variant?: 'outline' | 'default' }) {
@@ -128,6 +140,15 @@ function IngestRoute() {
 
     const isRetrying = failureCount > 0 && isFetching
 
+    // Get provider icon based on type
+    const getProviderIcon = (providerId: string) => {
+      if (providerId.includes('cloudflare')) return <Cloud className="size-4" />
+      if (providerId.includes('patchright')) return <Server className="size-4" />
+      if (providerId.includes('firecrawl')) return <Zap className="size-4" />
+      if (providerId.includes('direct')) return <Globe className="size-4" />
+      return <Link2 className="size-4" />
+    }
+
     return (
       <div className="mb-6 p-4 bg-card rounded-lg border max-w-4xl mx-auto shadow-sm">
         <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
@@ -144,44 +165,29 @@ function IngestRoute() {
               ? 'Parsing Content'
               : isRetrying
                 ? `Retrying (Attempt ${failureCount + 1})...`
-                : 'Fetching Content'}
+                : 'Racing Providers'}
         </h3>
         <div className="space-y-3">
-          {/* Local Fetch Status */}
-          <StatusRow
-            label="Local Fetch"
-            icon={<Globe className="size-4" />}
-            status={
-              forageStatus.phase === 'fetching'
-                ? forageStatus.localFetch
-                : forageStatus.phase === 'complete' && forageStatus.source === 'direct'
-                  ? 'success'
-                  : forageStatus.phase === 'complete' || forageStatus.phase === 'parsing'
-                    ? 'skipped'
-                    : forageStatus.phase === 'failed'
-                      ? 'failed'
-                      : 'pending'
-            }
-          />
+          {/* Provider Status Rows */}
+          {forageStatus.phase === 'fetching' &&
+            forageStatus.providers.map((p) => (
+              <StatusRow
+                key={p.providerId}
+                label={p.providerName}
+                icon={getProviderIcon(p.providerId)}
+                status={p.status === 'rate-limited' ? 'failed' : p.status}
+                duration={p.duration}
+              />
+            ))}
 
-          {/* Playwright Status */}
-          <StatusRow
-            label="Playwright (Fallback)"
-            icon={<Server className="size-4" />}
-            status={
-              forageStatus.phase === 'fetching'
-                ? isRetrying
-                  ? 'retrying'
-                  : forageStatus.playwright
-                : forageStatus.phase === 'complete' && forageStatus.source === 'playwright'
-                  ? 'success'
-                  : forageStatus.phase === 'complete' || forageStatus.phase === 'parsing'
-                    ? 'skipped'
-                    : forageStatus.phase === 'failed'
-                      ? 'failed'
-                      : 'pending'
-            }
-          />
+          {/* Show winning provider on complete */}
+          {forageStatus.phase === 'complete' && (
+            <StatusRow
+              label={forageStatus.source}
+              icon={getProviderIcon(forageStatus.providerId)}
+              status="success"
+            />
+          )}
 
           {/* Parsing Status */}
           {(forageStatus.phase === 'parsing' || forageStatus.phase === 'complete') && (
@@ -331,13 +337,17 @@ interface StatusRowProps {
   label: string
   icon: React.ReactNode
   status: 'pending' | 'success' | 'failed' | 'skipped' | 'retrying'
+  duration?: number
 }
 
-function StatusRow({ label, icon, status }: StatusRowProps) {
+function StatusRow({ label, icon, status, duration }: StatusRowProps) {
   return (
     <div className="flex items-center gap-3 text-sm">
       <span className="text-muted-foreground">{icon}</span>
       <span className="flex-1">{label}</span>
+      {duration !== undefined && status === 'success' && (
+        <span className="text-xs text-muted-foreground">{duration}ms</span>
+      )}
       <span
         className={cn(
           'flex items-center gap-1.5 font-medium',

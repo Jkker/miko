@@ -95,6 +95,7 @@ describe('Ingest Logic', () => {
       title: 'Hello World',
       excerpt: 'A greeting',
       source: 'direct',
+      providerId: 'direct-0',
     })
 
     // Execute
@@ -130,6 +131,7 @@ describe('Ingest Logic', () => {
       title: 'Hello World',
       excerpt: 'New stuff',
       source: 'direct',
+      providerId: 'direct-0',
     })
 
     // Execute
@@ -166,6 +168,7 @@ describe('Ingest Logic', () => {
       title: 'Hello World',
       excerpt: '',
       source: 'direct',
+      providerId: 'direct-0',
     })
 
     // Execute
