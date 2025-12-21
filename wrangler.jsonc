@@ -13,5 +13,11 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  "routes": [
+    {
+      "pattern": "miko.erry.dev",
+      "custom_domain": true
+    }
+  ]
 }
