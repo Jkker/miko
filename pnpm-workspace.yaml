@@ -1,5 +1,5 @@
 packages:
-  - packages/*
+  - packages/server
 
 ignoredBuiltDependencies:
   - '@firebase/util'

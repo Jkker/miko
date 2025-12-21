@@ -1,24 +1,11 @@
 # miko
 
-A modern web content saver with separate frontend and backend architecture.
-
-## Architecture
-
-```
-miko/
-├── packages/
-│   ├── client/     # React 19 SPA (static, deployable to any CDN)
-│   └── server/     # Hono Node.js API (containerized)
-└── e2e/            # End-to-end tests
-```
+A modern web content saver built with TanStack Start on Cloudflare Workers.
 
 ## Features
 
-- **Static Frontend**: Pure React SPA deployable to any static host (Vercel, Netlify, Cloudflare Pages, etc.)
-- **Containerized Backend**: Hono Node.js server with Docker support
-- **Multi-Provider Scraping**: Direct fetch, CORS proxies, Patchright (anti-detection browser), Browserless, Firecrawl
-- **Concurrent Racing**: All fetch methods race simultaneously for fastest result
-- **Multi-Server Support**: Configure multiple backend servers for load balancing
+- **Cloudflare-First**: Deploys to Cloudflare Workers with Browser Rendering for web scraping
+- **Multi-Provider Scraping**: Direct fetch, Cloudflare Browser Rendering, and fallback providers
 - **Offline First**: RxDB for local storage with full offline support
 - **PWA Ready**: Installable progressive web app
 
@@ -30,70 +17,40 @@ miko/
 # Install dependencies
 pnpm install
 
-# Start both client and server
+# Start development server
 pnpm dev
 
-# Or start individually
-pnpm dev:client  # http://localhost:3000
-pnpm dev:server  # http://localhost:3001
+# Or with Wrangler (Cloudflare local development)
+pnpm wrangler:dev
 ```
 
-### Production
-
-**Client (Static)**
+### Production (Cloudflare)
 
 ```bash
-pnpm build:client
-# Deploy dist/ to any static host
+pnpm deploy
 ```
 
-**Server (Docker)**
+## Self-Hosted Backend (Optional)
+
+For cases where you need a self-hosted backend (e.g., to avoid Cloudflare rate limits), a containerized Hono server is available:
 
 ```bash
 cd packages/server
 docker compose up -d
 ```
 
-## Configuration
-
-### Server Settings
-
-Navigate to `/settings` in the app to:
-
-- Add/remove backend servers
-- Test server connectivity
-- Enable/disable servers
-- Set active server for requests
-
-### Multiple Backends
-
-The client supports multiple backend servers. When fetching content:
-
-1. Local fetch is attempted (for CORS-enabled sites)
-2. All enabled servers are tried concurrently
-3. First successful response wins
+See [packages/server/README.md](./packages/server/README.md) for details on the self-hosted server.
 
 ## Tech Stack
 
-| Component | Technology                                         |
-| --------- | -------------------------------------------------- |
-| Frontend  | React 19, TanStack Router, TanStack Query, Zustand |
-| Backend   | Hono, Node.js, Patchright                          |
-| Styling   | Tailwind CSS 4                                     |
-| Storage   | RxDB (IndexedDB)                                   |
-| Build     | Vite 8, TypeScript 5                               |
-| Testing   | Vitest, Playwright                                 |
-
-## API Endpoints
-
-See [packages/server/README.md](./packages/server/README.md) for full API documentation.
-
-### Key Endpoints
-
-- `GET /health` - Health check
-- `POST /api/forage` - Fetch and scrape a URL
-- `GET /api/config` - Get server configuration
-- `PUT /api/config` - Update configuration
+| Component | Technology                                                |
+| --------- | --------------------------------------------------------- |
+| Framework | TanStack Start, React 19, TanStack Router, TanStack Query |
+| Hosting   | Cloudflare Workers + Browser Rendering                    |
+| Styling   | Tailwind CSS 4                                            |
+| Storage   | RxDB (IndexedDB)                                          |
+| Build     | Vite 8, TypeScript 5                                      |
+| Testing   | Vitest, Playwright                                        |
 
 ## Development
 

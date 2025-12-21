@@ -1,6 +1,8 @@
 # @miko/server
 
-Containerized Hono Node.js server for miko web scraping.
+**Optional** self-hosted Hono Node.js server for miko web scraping.
+
+> **Note**: This is an optional alternative to the default Cloudflare Workers deployment. Use this if you need to avoid Cloudflare rate limits or want full control over the backend.
 
 ## Features
 

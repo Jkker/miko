@@ -1,24 +1,19 @@
 import { defineConfig } from 'vitest/config'
 import { devtools } from '@tanstack/devtools-vite'
-import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
+import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import BabelPluginReactCompiler from 'babel-plugin-react-compiler'
+import { cloudflare } from '@cloudflare/vite-plugin'
 
 export default defineConfig({
   plugins: [
+    process.env.VITEST ? undefined : cloudflare({ viteEnvironment: { name: 'ssr' } }),
     devtools(),
     tailwindcss(),
-    TanStackRouterVite({
-      generatedRouteTree: './src/routeTree.gen.ts',
-      routesDirectory: './src/routes',
-    }),
+    tanstackStart(),
     viteReact({ babel: { plugins: [BabelPluginReactCompiler] } }),
   ],
-  build: {
-    outDir: 'dist',
-    sourcemap: true,
-  },
   test: {
     include: ['./src/**/*.test.{ts,tsx}', './src/**/*.spec.{ts,tsx}'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],

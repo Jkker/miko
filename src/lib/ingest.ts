@@ -149,6 +149,5 @@ export function generateRobustSlug(
   }
 
   // Fallback (extremely unlikely unless 100% duplicate title+time down to second)
-  const randomSuffix = crypto.randomUUID?.() ?? Math.random().toString(36).substring(2, 8)
-  return `${compositeSource}-${randomSuffix.slice(0, 6)}`
+  return `${compositeSource}-${crypto.randomUUID().slice(0, 6)}`
 }
