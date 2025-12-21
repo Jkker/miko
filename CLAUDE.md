@@ -134,3 +134,62 @@ Before submitting any code:
 4. **Implement**: Follow Shadcn patterns, add routes/loaders, integrate queries.
 5. **Verify**: All type checks must pass. No TypeScript errors.
 6. **Test**: Use Playwright MCP for E2E testing when applicable.
+
+## Development Workflow
+
+### Running Dev Server
+
+The app uses Wrangler to serve pre-built assets. **Always rebuild before running dev.**
+
+```bash
+pnpm build && pnpm dev
+```
+
+**Best practices for background tasks:**
+
+1. **Use Bash mode with `!` prefix** for quick commands that keep output in context:
+
+   ```
+   ! pnpm build && pnpm dev
+   ```
+
+2. **Press `Ctrl+B` to background** long-running processes like dev servers
+   - For tmux users: press `Ctrl+B` twice (tmux prefix conflict)
+
+3. **Avoid repeatedly starting dev servers** - check if one is already running:
+
+   ```bash
+   lsof -ti:3000  # Check if port 3000 is in use
+   ```
+
+4. **Kill existing server before restart:**
+   ```bash
+   lsof -ti:3000 | xargs -r kill -9
+   ```
+
+### Build & Deploy
+
+| Command          | Description                               |
+| ---------------- | ----------------------------------------- |
+| `pnpm build`     | Build client and server bundles           |
+| `pnpm dev`       | Run local Wrangler dev server (port 3000) |
+| `pnpm deploy`    | Build + deploy to Cloudflare Workers      |
+| `pnpm typecheck` | Run TypeScript type checking              |
+| `pnpm lint`      | Run oxlint with type-aware rules          |
+
+**Deployment notes:**
+
+- **Local build is faster** than GitHub-triggered deployments
+- Use `pnpm deploy` for quick iterations
+- **Do NOT push to GitHub** unless explicitly requested (triggers CI/CD build)
+- Wrangler config: `wrangler.jsonc` (redirected to `dist/server/wrangler.json` after build)
+
+### Committing Changes
+
+When done with a feature or fix:
+
+1. Run `pnpm typecheck` to verify no type errors
+2. Run `pnpm lint` to check for issues
+3. Commit with descriptive message
+4. Deploy locally with `pnpm deploy` if ready for production
+5. Only push to GitHub when explicitly requested

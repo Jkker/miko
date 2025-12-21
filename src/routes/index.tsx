@@ -17,7 +17,8 @@ import { InstallPWA } from '@/components/InstallPWA'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Search, Plus } from 'lucide-react'
+import { Search, Plus, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 
 export const Route = createFileRoute('/')({ component: Home })
 
@@ -93,6 +94,15 @@ function Home() {
     await commands.updateItemTags(itemId, newTags)
   }
 
+  const handleDeleteItem = async (itemId: string) => {
+    try {
+      await commands.deleteItem(itemId)
+      toast.success('Article deleted')
+    } catch {
+      toast.error('Failed to delete article')
+    }
+  }
+
   const isSearching = searchQuery !== deferredSearchQuery
 
   return (
@@ -161,6 +171,7 @@ function Home() {
               searchResult={searchResult}
               allTags={allTags}
               onTagsChange={(tags) => handleUpdateItemTags(item.id, tags)}
+              onDelete={handleDeleteItem}
             />
           ))}
 
@@ -190,9 +201,10 @@ interface ItemCardProps {
   searchResult?: SearchResult<Item>
   allTags: string[]
   onTagsChange: (tags: string[]) => void
+  onDelete: (id: string) => void
 }
 
-function ItemCard({ item, searchResult, allTags, onTagsChange }: ItemCardProps) {
+function ItemCard({ item, searchResult, allTags, onTagsChange, onDelete }: ItemCardProps) {
   // Get highlight segments if we have search results
   const titleSegments = useMemo(() => {
     if (!searchResult || !item.title) return [{ text: item.title ?? '', highlight: false }]
@@ -206,6 +218,14 @@ function ItemCard({ item, searchResult, allTags, onTagsChange }: ItemCardProps) 
     return highlightText(item.excerpt, indices)
   }, [searchResult, item.excerpt])
 
+  const handleDelete = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (confirm(`Delete "${item.title}"?`)) {
+      onDelete(item.id)
+    }
+  }
+
   return (
     <div className="relative group">
       <Link
@@ -213,7 +233,7 @@ function ItemCard({ item, searchResult, allTags, onTagsChange }: ItemCardProps) 
         params={{ id: item.id }}
         className="block p-5 bg-card rounded-xl shadow-sm border border-border hover:shadow-md hover:border-primary/20 transition-all"
       >
-        <h2 className="text-lg font-bold mb-2 text-foreground line-clamp-2 pr-8">
+        <h2 className="text-lg font-bold mb-2 text-foreground line-clamp-2 pr-16">
           <HighlightedText segments={titleSegments} />
         </h2>
 
@@ -223,9 +243,9 @@ function ItemCard({ item, searchResult, allTags, onTagsChange }: ItemCardProps) 
 
         {/* Tags */}
         {item.tags && item.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1 mb-3">
+          <div className="flex flex-wrap gap-1 mb-3 overflow-hidden max-h-14">
             {item.tags.map((tag) => (
-              <Badge key={tag} variant="secondary" className="text-xs">
+              <Badge key={tag} variant="secondary" className="text-xs truncate max-w-[120px]">
                 {tag}
               </Badge>
             ))}
@@ -251,9 +271,17 @@ function ItemCard({ item, searchResult, allTags, onTagsChange }: ItemCardProps) 
         </div>
       </Link>
 
-      {/* Tag edit button */}
-      <div className="absolute top-3 right-3">
+      {/* Action buttons */}
+      <div className="absolute top-3 right-3 flex gap-1">
         <TagEditButton tags={item.tags ?? []} onTagsChange={onTagsChange} availableTags={allTags} />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10"
+          onClick={handleDelete}
+        >
+          <Trash2 className="size-4" />
+        </Button>
       </div>
     </div>
   )

@@ -13,7 +13,7 @@ import { ContentHeader } from '@/components/ContentHeader'
 import { TagSelect } from '@/components/ui/tag-select'
 import { type ForageStatus } from '@/lib/forage'
 import { cn, normalizeUrl } from '@/lib/utils'
-import { Loader2, Check, X, Globe, Server, FileText, Link2 } from 'lucide-react'
+import { Loader2, Check, X, Globe, Server, FileText, Link2, ChevronDown, Bug } from 'lucide-react'
 import { useLiveQuery } from '@tanstack/react-db'
 import { collectAvailableTags } from '@/lib/tags'
 
@@ -265,6 +265,16 @@ function IngestRoute() {
             </div>
           )}
 
+          {/* Debug Info Accordion */}
+          <DebugAccordion
+            rawUrl={rawUrl}
+            normalizedUrl={normalizedUrl}
+            text={text}
+            title={title}
+            result={result}
+            forageStatus={forageStatus}
+          />
+
           <Content
             title={result.title}
             url={result.url}
@@ -360,6 +370,78 @@ function StatusRow({ label, icon, status }: StatusRowProps) {
         {status === 'skipped' && <span className="text-xs">—</span>}
         <span className="capitalize">{status}</span>
       </span>
+    </div>
+  )
+}
+
+interface DebugAccordionProps {
+  rawUrl?: string
+  normalizedUrl?: string | null
+  text?: string
+  title?: string
+  result: IngestResult
+  forageStatus: ForageStatus
+}
+
+function DebugAccordion({
+  rawUrl,
+  normalizedUrl,
+  text,
+  title,
+  result,
+  forageStatus,
+}: DebugAccordionProps) {
+  const [isOpen, setIsOpen] = useState(false)
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      <details
+        className="bg-card rounded-lg border group"
+        open={isOpen}
+        onToggle={(e) => setIsOpen((e.target as HTMLDetailsElement).open)}
+      >
+        <summary className="flex items-center gap-2 p-3 cursor-pointer select-none text-sm text-muted-foreground hover:text-foreground transition-colors list-none">
+          <Bug className="size-4" />
+          <span>Debug Info</span>
+          <ChevronDown
+            className={cn('size-4 ml-auto transition-transform', isOpen && 'rotate-180')}
+          />
+        </summary>
+        <div className="p-4 pt-0 space-y-3 text-sm">
+          <div className="grid gap-2">
+            <DebugRow label="Raw URL" value={rawUrl} />
+            <DebugRow label="Normalized URL" value={normalizedUrl ?? undefined} />
+            <DebugRow label="Shared Text" value={text} />
+            <DebugRow label="Shared Title" value={title} />
+            <DebugRow label="Result ID" value={result.id} />
+            <DebugRow label="Result Title" value={result.title} />
+            <DebugRow
+              label="Fetch Source"
+              value={forageStatus.phase === 'complete' ? forageStatus.source : 'N/A'}
+            />
+            <DebugRow label="HTML Length" value={`${result.html.length.toLocaleString()} chars`} />
+            <DebugRow
+              label="Markdown Length"
+              value={`${result.markdown.length.toLocaleString()} chars`}
+            />
+          </div>
+          {result.message && (
+            <div className="p-2 bg-muted rounded text-xs">
+              <span className="font-medium">Note:</span> {result.message}
+            </div>
+          )}
+        </div>
+      </details>
+    </div>
+  )
+}
+
+function DebugRow({ label, value }: { label: string; value?: string }) {
+  if (!value) return null
+  return (
+    <div className="flex gap-2">
+      <span className="text-muted-foreground shrink-0 w-32">{label}:</span>
+      <span className="font-mono text-xs break-all">{value}</span>
     </div>
   )
 }

@@ -107,12 +107,50 @@ export const forageWithProgress = createClientOnlyFn(
       }
     } catch (error) {
       controller.abort()
-      const message = error instanceof Error ? error.message : 'Unknown error'
+      const message = getErrorMessage(error, url)
       onProgress?.({ phase: 'failed', error: message })
-      throw error
+      throw new Error(message)
     }
   },
 )
+
+/**
+ * Extract a user-friendly error message from fetch errors
+ */
+function getErrorMessage(error: unknown, url: string): string {
+  // Handle AggregateError from Promise.any
+  if (error instanceof AggregateError) {
+    const errors = error.errors
+    // Look for specific error patterns in the individual errors
+    for (const err of errors) {
+      if (err instanceof Error) {
+        const msg = err.message.toLowerCase()
+        if (msg.includes('net::err_name_not_resolved') || msg.includes('getaddrinfo')) {
+          return `Could not resolve domain. Check if the URL is correct: ${new URL(url).hostname}`
+        }
+        if (msg.includes('net::err_connection_refused')) {
+          return `Connection refused. The server may be down or blocking requests.`
+        }
+        if (msg.includes('net::err_connection_timed_out') || msg.includes('timeout')) {
+          return `Connection timed out. The server took too long to respond.`
+        }
+        if (msg.includes('net::err_ssl') || msg.includes('certificate')) {
+          return `SSL/TLS error. The website has an invalid or expired certificate.`
+        }
+      }
+    }
+    return `Failed to fetch content from ${new URL(url).hostname}. The website may be unreachable or blocking automated requests.`
+  }
+
+  if (error instanceof Error) {
+    if (error.message === 'Failed to parse article') {
+      return `Could not extract article content. The page may not contain readable content.`
+    }
+    return error.message
+  }
+
+  return 'An unexpected error occurred while fetching the content.'
+}
 
 /**
  * Legacy forage function for backwards compatibility
