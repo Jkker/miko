@@ -17,7 +17,7 @@ export function Content({
 
   if (!content) {
     return (
-      <Card className="w-full max-w-5xl mx-auto mt-4">
+      <Card className="w-full max-w-5xl mx-auto mt-4 overflow-visible">
         <CardContent className="p-8 text-center text-muted-foreground">
           No content available
         </CardContent>
@@ -26,24 +26,28 @@ export function Content({
   }
 
   return (
-    <Card className="w-full max-w-5xl mx-auto h-full flex flex-col overflow-hidden bg-background border-border shadow-sm">
+    <Card className="w-full max-w-5xl mx-auto shadow-sm border-border overflow-visible">
       {view === 'markdown' ? (
-        <CardContent className="bg-muted/30 p-0 flex-1 min-h-0 relative">
-          <div className="absolute inset-0 overflow-auto p-6 md:p-10">
-            <pre className="text-sm font-mono leading-relaxed whitespace-pre-wrap text-foreground/90">
-              {content}
-            </pre>
-          </div>
+        <CardContent className="p-6 md:p-8">
+          <pre
+            aria-label={title}
+            className="text-sm font-mono leading-relaxed whitespace-pre-wrap text-foreground/90 overflow-auto"
+          >
+            {content}
+          </pre>
         </CardContent>
       ) : (
-        <div className="flex-1 min-h-0 w-full bg-white relative">
-          <iframe
-            title={title}
-            srcDoc={DOMPurify.sanitize(content)}
-            className="absolute inset-0 w-full h-full"
-            sandbox="allow-popups allow-popups-to-escape-sandbox"
-          />
-        </div>
+        <CardContent className="p-0">
+          <article
+            aria-label={title}
+            className="prose prose-sm md:prose-base max-w-none bg-white text-black dark:bg-card dark:text-foreground break-words"
+          >
+            <div
+              className="p-4 md:p-8"
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }}
+            />
+          </article>
+        </CardContent>
       )}
     </Card>
   )

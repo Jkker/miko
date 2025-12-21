@@ -86,11 +86,10 @@ test.describe('PWA Manifest', () => {
 
   test('should have service worker registration script', async ({ page }) => {
     await page.goto('/')
-    // Check if registerSW.js is loaded or inlined
     const swScript = await page.evaluate(() => {
       return (
         document.querySelector('script[src*="registerSW"]') !== null ||
-        document.body.innerHTML.includes('serviceWorker')
+        document.documentElement.innerHTML.includes('serviceWorker')
       )
     })
     expect(swScript).toBeTruthy()

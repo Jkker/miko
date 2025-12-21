@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Search, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 export const Route = createFileRoute('/')({ component: Home })
 
@@ -110,9 +111,10 @@ function Home() {
       {/* Header */}
       <header className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 border-b px-4 py-3">
         <div className="max-w-4xl mx-auto space-y-3">
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between items-center flex-wrap gap-3">
             <h1 className="text-2xl font-bold text-foreground">miko</h1>
-            <div className="flex gap-2">
+            <div className="flex gap-2 items-center">
+              <ThemeToggle />
               <InstallPWA />
               <Button asChild variant="ghost" size="sm">
                 <Link to="/ingest">
