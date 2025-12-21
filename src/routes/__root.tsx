@@ -32,6 +32,10 @@ export const Route = createRootRoute({
         rel: 'stylesheet',
         href: css,
       },
+      {
+        rel: 'manifest',
+        href: '/manifest.webmanifest',
+      },
     ],
   }),
 
@@ -43,6 +47,17 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                  navigator.serviceWorker.register('/service-worker.js');
+                });
+              }
+            `,
+          }}
+        />
       </head>
       <body>
         <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
