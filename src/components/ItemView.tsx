@@ -23,6 +23,10 @@ interface ItemViewProps {
   view: 'markdown' | 'html'
   isIngesting?: boolean
   onDelete?: () => void
+  source?: {
+    providerId: string
+    providerName: string
+  }
 }
 
 export function ItemView({
@@ -36,6 +40,7 @@ export function ItemView({
   view,
   isIngesting = false,
   onDelete,
+  source,
 }: ItemViewProps) {
   const navigate = useNavigate()
   const [isDeleting, setIsDeleting] = useState(false)
@@ -152,15 +157,22 @@ export function ItemView({
           </div>
 
           {url && (
-            <a
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              className="px-1 hover:text-primary transition-colors hover:underline break-all max-w-xs sm:max-w-md inline-flex items-center gap-1 text-xs text-muted-foreground"
-            >
-              <ExternalLink className="size-3 shrink-0" />
-              <span className="truncate">{simplifyURL(url)}</span>
-            </a>
+            <div className="flex flex-col gap-1">
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="px-1 hover:text-primary transition-colors hover:underline break-all max-w-xs sm:max-w-md inline-flex items-center gap-1 text-xs text-muted-foreground"
+              >
+                <ExternalLink className="size-3 shrink-0" />
+                <span className="truncate">{simplifyURL(url)}</span>
+              </a>
+              {source && (
+                <span className="px-1 text-xs text-muted-foreground/70 italic">
+                  Fetched via {source.providerName}
+                </span>
+              )}
+            </div>
           )}
 
           <div className="flex items-center gap-2 w-full">

@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { type } from 'arktype'
-import { type IngestResult, ingest } from '#/lib/ingest'
+import { ingest } from '#/lib/ingest'
+import type { IngestResult } from '#/lib/types'
 import { RateLimitError, type ForageStatus } from '#/lib/forage'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Button } from '#/components/ui/button'
@@ -141,6 +142,18 @@ function IngestRoute() {
     enabled: shouldFetchContent,
   })
 
+  // Auto-redirect to item page after successful ingestion
+  useEffect(() => {
+    if (data && !isDeleted) {
+      // Short delay to show completion state before redirect
+      const REDIRECT_DELAY_MS = 1500
+      const timer = setTimeout(() => {
+        void navigate({ to: '/$id', params: { id: data.id } })
+      }, REDIRECT_DELAY_MS)
+      return () => clearTimeout(timer)
+    }
+  }, [data, isDeleted, navigate])
+
   // Handle retry countdown
   useEffect(() => {
     if (retryCountdown === null) return
@@ -217,12 +230,19 @@ function IngestRoute() {
         )}
 
         {forageStatus.phase === 'complete' && (
-          <p className="text-xs text-muted-foreground mt-3 italic">
-            Content fetched via{' '}
-            {forageStatus.source === 'direct'
-              ? 'direct server request'
-              : 'Cloudflare Browser Rendering'}
-          </p>
+          <>
+            <p className="text-xs text-muted-foreground mt-3 italic">
+              Content fetched via{' '}
+              {forageStatus.source === 'direct'
+                ? 'direct server request'
+                : 'Cloudflare Browser Rendering'}
+            </p>
+            {data && (
+              <p className="text-xs text-primary mt-2 font-medium">
+                ✓ Saved! Redirecting to article...
+              </p>
+            )}
+          </>
         )}
       </div>
     )

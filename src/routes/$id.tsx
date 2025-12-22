@@ -33,6 +33,7 @@ function ItemRoute() {
       createdAt={item.createdAt}
       tags={item.tags ?? []}
       view={view}
+      source={item.source}
     />
   )
 }

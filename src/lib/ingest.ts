@@ -1,28 +1,9 @@
 import { forageWithProgress, type ForageStatus } from '#/lib/forage'
 import { commands, queries } from '#/lib/db'
-
-/**
- * Result of ingest operation
- */
-export interface IngestResult {
-  id: string
-  title: string
-  url: string
-  html: string
-  markdown: string
-  message?: string
-}
+import type { IngestParams, IngestResult } from '#/lib/types'
 
 export async function ingest(
-  {
-    url,
-    text,
-    title,
-  }: {
-    url?: string
-    text?: string
-    title?: string
-  },
+  { url, text, title }: IngestParams,
   onProgress?: (status: ForageStatus) => void,
 ): Promise<IngestResult> {
   let targetUrl = url || ''
@@ -32,6 +13,7 @@ export async function ingest(
   let markdown = text || ''
   let excerpt = ''
   const fetchedAt = Date.now()
+  let source: { providerId: string; providerName: string } | undefined
 
   // 1. Fetch content if URL is provided
   if (url) {
@@ -41,6 +23,7 @@ export async function ingest(
     content = data.content
     markdown = data.markdown
     excerpt = data.excerpt || ''
+    source = { providerId: data.providerId, providerName: data.source }
     if (data.title && !title) {
       targetTitle = data.title
     }
@@ -58,6 +41,7 @@ export async function ingest(
       html: existingItem.html,
       markdown: existingItem.markdown,
       message: 'Item already exists with same content.',
+      source: existingItem.source,
     }
   }
 
@@ -77,6 +61,7 @@ export async function ingest(
     status: 'saved' as const,
     tags: [],
     category: 'unknown' as const,
+    source,
   }
 
   await commands.saveItem(newItem)
@@ -88,6 +73,7 @@ export async function ingest(
     html: newItem.html,
     markdown: newItem.markdown,
     message: existingItem ? 'Content changed. Created new version.' : undefined,
+    source,
   }
 }
 export const slugify = (text: string) =>
