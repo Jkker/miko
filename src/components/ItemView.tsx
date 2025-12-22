@@ -1,12 +1,11 @@
 import { useLiveQuery } from '@tanstack/react-db'
-import { commands, allTagsQuery } from '#/lib/db'
+import { collection, commands } from '#/lib/db'
 import DOMPurify from 'dompurify'
 import { Button } from '#/components/ui/button'
-import { collectAvailableTags } from '#/lib/tags'
 import { toast } from 'sonner'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, FileText, Globe, ExternalLink, Calendar, Trash2, X } from 'lucide-react'
+import { ChevronLeft, FileText, Globe, ExternalLink, Calendar, Trash2, X, Copy } from 'lucide-react'
 import { cn } from '#/lib/utils'
 import { ThemeToggle } from '#/components/ThemeToggle'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
@@ -42,7 +41,13 @@ export function ItemView({
   const [isDeleting, setIsDeleting] = useState(false)
   const [headerHidden, setHeaderHidden] = useState(false)
 
-  const { data: allTags } = useLiveQuery(allTagsQuery)
+  const tagsQuery = useLiveQuery((q) =>
+    q
+      .from({ i: collection })
+      .select(({ i }) => ({ tags: i.tags }))
+      .orderBy(({ i }) => i.createdAt, 'desc')
+      .distinct(),
+  )
 
   const handleDelete = async () => {
     if (!isIngesting && !confirm('Are you sure you want to delete this article?')) return
@@ -59,6 +64,18 @@ export function ItemView({
     } catch {
       toast.error('Failed to delete content')
       setIsDeleting(false)
+    }
+  }
+
+  const handleCopy = async () => {
+    const content = view === 'markdown' ? markdown : html
+    if (content) {
+      try {
+        await navigator.clipboard.writeText(content)
+        toast.success(`${view === 'markdown' ? 'Markdown' : 'HTML'} copied to clipboard`)
+      } catch {
+        toast.error('Failed to copy content')
+      }
     }
   }
 
@@ -168,6 +185,10 @@ export function ItemView({
                 </TabsTrigger>
               </TabsList>
             </Tabs>
+            <Button variant="outline" size="sm" onClick={handleCopy} title="Copy content">
+              <Copy className="size-4" />
+              <span className="ml-1 hidden sm:inline">Copy</span>
+            </Button>
             {createdAt && (
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground mr-auto">
                 <Calendar className="size-3" />
@@ -195,7 +216,7 @@ export function ItemView({
             <TagSelect
               value={tags}
               onChange={onTagsChange}
-              availableTags={collectAvailableTags(allTags)}
+              availableTags={tagsQuery.data.flatMap((t) => t.tags ?? [])}
               placeholder="Add tags..."
             />
           )}

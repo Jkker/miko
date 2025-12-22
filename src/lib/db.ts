@@ -1,4 +1,4 @@
-import { createCollection, createLiveQueryCollection } from '@tanstack/react-db'
+import { createCollection } from '@tanstack/react-db'
 import { rxdbCollectionOptions } from '@tanstack/rxdb-db-collection'
 import {
   addRxPlugin,
@@ -59,14 +59,6 @@ export const db = await createRxDatabase<{ items: RxCollection<Item> }>({
 await db.addCollections({ items: { schema } })
 
 export const collection = createCollection(rxdbCollectionOptions({ rxCollection: db.items }))
-
-export const allTagsQuery = createLiveQueryCollection({
-  query: (q) =>
-    q
-      .from({ i: collection })
-      .select(({ i }) => ({ tags: i.tags }))
-      .orderBy(({ i }) => i.createdAt, 'desc'),
-})
 
 export const commands = {
   saveItem: db.items.upsert.bind(db.items),
