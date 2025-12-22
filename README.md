@@ -77,6 +77,17 @@ See [packages/server/README.md](./packages/server/README.md) for full documentat
 
 ## Development
 
+### GitHub Copilot Setup
+
+This repository is configured with custom instructions for GitHub Copilot coding agent:
+
+- Custom instructions: `.github/copilot-instructions.md`
+- Setup workflow: `.github/workflows/copilot-setup-steps.yml`
+
+See [Best practices for Copilot coding agent](https://gh.io/copilot-coding-agent-tips) for more information.
+
+### Commands
+
 ```bash
 # Run tests
 pnpm test
