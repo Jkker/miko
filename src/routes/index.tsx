@@ -243,79 +243,85 @@ function ItemCard({ item, searchResult, allTags, onTagsChange, onDelete }: ItemC
   }
 
   return (
-    <article className="group relative flex flex-col bg-card hover:bg-accent/5 transition-colors border-b last:border-0 md:border md:rounded-2xl md:shadow-sm md:hover:shadow-md md:hover:border-primary/20 overflow-hidden">
-      <Link to="/$id" params={{ id: item.id }} className="flex flex-col p-4 md:p-5 h-full">
-        <div className="flex justify-between items-start gap-4 mb-2">
-          <h2 className="text-base md:text-lg font-bold text-foreground line-clamp-2 leading-snug flex-1">
-            <HighlightedText segments={titleSegments} />
-          </h2>
-          <div className="flex items-center gap-1 shrink-0">
-            <TagEditButton
-              tags={item.tags ?? []}
-              onTagsChange={onTagsChange}
-              availableTags={allTags}
-              className="size-8 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
-            />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 text-muted-foreground hover:text-destructive md:opacity-0 md:group-hover:opacity-100 transition-opacity"
-              onClick={handleDelete}
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          </div>
+    <article className="group relative bg-card hover:bg-accent/5 transition-colors border-b last:border-0 md:border md:rounded-2xl md:shadow-sm md:hover:shadow-md md:hover:border-primary/20 overflow-hidden">
+      <Link
+        to="/$id"
+        params={{ id: item.id }}
+        className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 p-4 md:p-5"
+      >
+        {/* Title */}
+        <h2 className="text-base md:text-lg font-bold text-foreground line-clamp-2 leading-snug">
+          <HighlightedText segments={titleSegments} />
+        </h2>
+
+        {/* Action buttons */}
+        <div className="flex items-start gap-1 shrink-0">
+          <TagEditButton
+            tags={item.tags ?? []}
+            onTagsChange={onTagsChange}
+            availableTags={allTags}
+            className="size-8 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8 text-muted-foreground hover:text-destructive md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+            onClick={handleDelete}
+          >
+            <Trash2 className="size-4" />
+          </Button>
         </div>
 
+        {/* Excerpt */}
         {item.excerpt && (
-          <p className="text-muted-foreground text-sm line-clamp-2 md:line-clamp-3 mb-4 leading-relaxed">
+          <p className="col-span-2 text-muted-foreground text-sm line-clamp-2 md:line-clamp-3 leading-relaxed">
             <HighlightedText segments={excerptSegments} />
           </p>
         )}
 
-        <div className="mt-auto flex flex-col gap-3">
-          {item.tags && item.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {item.tags.map((tag) => (
-                <Badge
-                  key={tag}
-                  variant="secondary"
-                  className="text-[10px] md:text-xs font-medium px-2 py-0 h-5 bg-muted/50 border-none text-muted-foreground"
-                >
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          )}
-
-          <div className="flex items-center justify-between pt-1">
-            <div className="flex items-center gap-3 text-[10px] md:text-xs text-muted-foreground font-medium">
-              <span>
-                {new Date(item.createdAt).toLocaleDateString(undefined, {
-                  month: 'short',
-                  day: 'numeric',
-                  year: item.createdAt < Date.now() - 31536000000 ? 'numeric' : undefined,
-                })}
-              </span>
-              {item.url && (
-                <span className="truncate max-w-30 md:max-w-50">
-                  {new URL(item.url).hostname.replace(/^www\./, '')}
-                </span>
-              )}
-            </div>
-
-            <div
-              className={cn(
-                'size-2 rounded-full',
-                item.status === 'saved'
-                  ? 'bg-green-500'
-                  : item.status === 'failed'
-                    ? 'bg-red-500'
-                    : 'bg-yellow-500',
-              )}
-              title={item.status}
-            />
+        {/* Tags */}
+        {item.tags && item.tags.length > 0 && (
+          <div className="col-span-2 flex flex-wrap gap-1.5">
+            {item.tags.map((tag) => (
+              <Badge
+                key={tag}
+                variant="secondary"
+                className="text-[10px] md:text-xs font-medium px-2 py-0 h-5 bg-muted/50 border-none text-muted-foreground"
+              >
+                {tag}
+              </Badge>
+            ))}
           </div>
+        )}
+
+        {/* Footer with date, URL, and status */}
+        <div className="col-span-2 flex items-center justify-between pt-1">
+          <div className="flex items-center gap-3 text-[10px] md:text-xs text-muted-foreground font-medium">
+            <span>
+              {new Date(item.createdAt).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                year: item.createdAt < Date.now() - 31536000000 ? 'numeric' : undefined,
+              })}
+            </span>
+            {item.url && (
+              <span className="truncate max-w-30 md:max-w-50">
+                {new URL(item.url).hostname.replace(/^www\./, '')}
+              </span>
+            )}
+          </div>
+
+          <div
+            className={cn(
+              'size-2 rounded-full shrink-0',
+              item.status === 'saved'
+                ? 'bg-green-500'
+                : item.status === 'failed'
+                  ? 'bg-red-500'
+                  : 'bg-yellow-500',
+            )}
+            title={item.status}
+          />
         </div>
       </Link>
     </article>

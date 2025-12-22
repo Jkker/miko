@@ -1,8 +1,10 @@
 import { Toaster } from '#/components/ui/sonner'
 import { ThemeProvider } from '#/components/theme-provider'
 import { TanStackDevtools } from '@tanstack/react-devtools'
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Scripts, createRootRoute, Link } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
+import { Button } from '#/components/ui/button'
+import { Link2 } from 'lucide-react'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import css from '../styles.css?url'
@@ -12,6 +14,27 @@ const queryClient = new QueryClient()
 
 export const Route = createRootRoute({
   ssr: false,
+  notFoundComponent: () => (
+    <div className="min-h-screen bg-background flex items-center justify-center p-6">
+      <div className="text-center space-y-4 max-w-md">
+        <div className="inline-flex items-center justify-center size-16 rounded-full bg-primary/10 mb-4">
+          <Link2 className="size-8 text-primary" />
+        </div>
+        <h1 className="text-2xl font-bold">Page Not Found</h1>
+        <p className="text-muted-foreground">
+          The page you're looking for doesn't exist. Would you like to add some content instead?
+        </p>
+        <div className="flex gap-2 justify-center">
+          <Button variant="outline" asChild>
+            <Link to="/">Go Home</Link>
+          </Button>
+          <Button asChild>
+            <Link to="/ingest">Add Content</Link>
+          </Button>
+        </div>
+      </div>
+    </div>
+  ),
   head: () => ({
     meta: [
       {

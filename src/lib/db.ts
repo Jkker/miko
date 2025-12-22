@@ -46,6 +46,14 @@ const schema = toTypedRxJsonSchema({
       enum: ['website', 'text', 'video', 'unknown'],
       default: 'unknown',
     },
+    source: {
+      type: 'object',
+      properties: {
+        providerId: { type: 'string' },
+        providerName: { type: 'string' },
+      },
+      required: ['providerId', 'providerName'],
+    },
   },
   required: ['id', 'url', 'title', 'html', 'markdown', 'excerpt', 'createdAt'],
 } as const)
