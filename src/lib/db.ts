@@ -8,6 +8,7 @@ import {
   type RxCollection,
 } from 'rxdb'
 import { RxDBDevModePlugin } from 'rxdb/plugins/dev-mode'
+import { RxDBMigrationSchemaPlugin } from 'rxdb/plugins/migration-schema'
 import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie'
 
 import { wrappedValidateAjvStorage } from 'rxdb/plugins/validate-ajv'
@@ -16,9 +17,10 @@ import { wrappedValidateAjvStorage } from 'rxdb/plugins/validate-ajv'
 if (import.meta.env.DEV) {
   addRxPlugin(RxDBDevModePlugin)
 }
+addRxPlugin(RxDBMigrationSchemaPlugin)
 
 const schema = toTypedRxJsonSchema({
-  version: 0,
+  version: 1,
   primaryKey: 'id',
   type: 'object',
   properties: {
@@ -64,6 +66,16 @@ const schema = toTypedRxJsonSchema({
         timestamped: { type: 'string' }, // Timestamped version (e.g., SRT/VTT format)
       },
     },
+    // AI-generated summary (optional)
+    summary: {
+      type: 'object',
+      properties: {
+        text: { type: 'string' }, // The generated summary text
+        generatedAt: { type: 'number' }, // Timestamp of when summary was generated
+        provider: { type: 'string' }, // Provider used (e.g., 'openai', 'chrome-summarizer', 'anthropic')
+      },
+      required: ['text', 'generatedAt', 'provider'],
+    },
   },
   required: ['id', 'url', 'title', 'html', 'markdown', 'excerpt', 'createdAt'],
 } as const)
@@ -74,7 +86,19 @@ export const db = await createRxDatabase<{ items: RxCollection<Item> }>({
   name: 'miko',
   storage: wrappedValidateAjvStorage({ storage: getRxStorageDexie() }),
 })
-await db.addCollections({ items: { schema } })
+await db.addCollections({
+  items: {
+    schema,
+    migrationStrategies: {
+      // Migration from version 0 to version 1: adds summary field
+      1: (oldDoc) => {
+        // Existing documents don't have a summary yet - that's okay, it's optional
+        // No transformation needed, just return the old document as-is
+        return oldDoc
+      },
+    },
+  },
+})
 
 export const collection = createCollection(rxdbCollectionOptions({ rxCollection: db.items }))
 
@@ -90,6 +114,15 @@ export const commands = {
     const doc = await db.items.findOne(id).exec()
     if (doc) {
       await doc.patch({ tags })
+    }
+  },
+  updateItemSummary: async (
+    id: string,
+    summary: { text: string; generatedAt: number; provider: string },
+  ) => {
+    const doc = await db.items.findOne(id).exec()
+    if (doc) {
+      await doc.patch({ summary })
     }
   },
 }
