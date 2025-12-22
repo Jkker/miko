@@ -71,7 +71,7 @@ function SettingsPage() {
     }
 
     // Validate endpoint for remote providers
-    if (['patchright', 'browserless', 'firecrawl'].includes(newProvider.type)) {
+    if (['patchright', 'browserless', 'firecrawl', 'yt-dlp'].includes(newProvider.type)) {
       if (!newProvider.endpoint.trim()) {
         toast.error('Please enter an endpoint URL')
         return
@@ -186,6 +186,7 @@ function SettingsPage() {
                       v === 'browserless' ||
                       v === 'firecrawl' ||
                       v === 'cors-proxy' ||
+                      v === 'yt-dlp' ||
                       v === 'direct'
                     ) {
                       setNewProvider((p) => ({ ...p, type: v as ProviderType }))
@@ -197,6 +198,7 @@ function SettingsPage() {
                   <option value="browserless">Browserless.io</option>
                   <option value="firecrawl">Firecrawl</option>
                   <option value="cors-proxy">CORS Proxy</option>
+                  <option value="yt-dlp">yt-dlp Server</option>
                 </select>
               </div>
 
@@ -219,7 +221,9 @@ function SettingsPage() {
                         ? 'https://chrome.browserless.io'
                         : newProvider.type === 'firecrawl'
                           ? 'https://api.firecrawl.dev'
-                          : 'https://corsproxy.io/?url='
+                          : newProvider.type === 'yt-dlp'
+                            ? 'http://localhost:3002'
+                            : 'https://corsproxy.io/?url='
                   }
                   value={newProvider.endpoint}
                   onChange={(e) => setNewProvider((p) => ({ ...p, endpoint: e.target.value }))}
