@@ -379,6 +379,91 @@ async function fetchCorsProxy(
 }
 
 /**
+ * yt-dlp server API
+ */
+async function fetchYtDlp(
+  url: string,
+  config: ProviderConfig,
+  signal?: AbortSignal,
+): Promise<ForageProviderResult> {
+  const start = Date.now()
+  const endpoint = config.endpoint || 'http://localhost:3002'
+
+  try {
+    const res = await fetch(`${endpoint}/api/extract`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
+      },
+      body: JSON.stringify({
+        url,
+        extractSubtitles: true,
+      }),
+      signal,
+    })
+
+    if (!res.ok) {
+      if (res.status === 429) {
+        return {
+          status: 'rate-limited',
+          error: 'yt-dlp rate limit',
+          retryAfter: 60000,
+          providerId: config.id,
+          duration: Date.now() - start,
+        }
+      }
+      return {
+        status: 'error',
+        error: `yt-dlp error: ${res.status}`,
+        providerId: config.id,
+        duration: Date.now() - start,
+      }
+    }
+
+    const data: {
+      success?: boolean
+      html?: string
+      error?: string
+      subtitles?: {
+        plaintext: string
+        timestamped: string
+      }
+    } = await res.json()
+
+    // yt-dlp server should return: { success, html, subtitles: { plaintext, timestamped } }
+    if (data.success && data.html) {
+      return {
+        status: 'success',
+        html: data.html,
+        providerId: config.id,
+        duration: Date.now() - start,
+        // Pass subtitles through metadata
+        metadata: data.subtitles
+          ? {
+              subtitles: data.subtitles,
+            }
+          : undefined,
+      }
+    }
+
+    return {
+      status: 'error',
+      error: data.error || 'No HTML returned',
+      providerId: config.id,
+      duration: Date.now() - start,
+    }
+  } catch (err: unknown) {
+    return {
+      status: 'error',
+      error: err instanceof Error ? err.message : String(err),
+      providerId: config.id,
+      duration: Date.now() - start,
+    }
+  }
+}
+
+/**
  * Execute a provider fetch based on its type
  */
 export async function executeProvider(
@@ -399,6 +484,8 @@ export async function executeProvider(
       return fetchFirecrawl(url, config, signal)
     case 'cors-proxy':
       return fetchCorsProxy(url, config, signal)
+    case 'yt-dlp':
+      return fetchYtDlp(url, config, signal)
     default: {
       // Exhaustive check - this should never happen
       const _exhaustiveCheck: never = config.type

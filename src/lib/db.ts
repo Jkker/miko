@@ -56,6 +56,14 @@ const schema = toTypedRxJsonSchema({
       },
       required: ['providerId', 'providerName'],
     },
+    // Subtitles for video content (optional)
+    subtitles: {
+      type: 'object',
+      properties: {
+        plaintext: { type: 'string' }, // Plain text version of subtitles
+        timestamped: { type: 'string' }, // Timestamped version (e.g., SRT/VTT format)
+      },
+    },
   },
   required: ['id', 'url', 'title', 'html', 'markdown', 'excerpt', 'createdAt'],
 } as const)

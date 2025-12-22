@@ -35,6 +35,7 @@ const PROVIDER_ICONS: Record<ProviderType, React.ReactNode> = {
   firecrawl: <Zap className="size-4" />,
   'cors-proxy': <Link2 className="size-4" />,
   direct: <Globe className="size-4" />,
+  'yt-dlp': <Server className="size-4" />,
 }
 
 const PROVIDER_LABELS: Record<ProviderType, string> = {
@@ -44,6 +45,7 @@ const PROVIDER_LABELS: Record<ProviderType, string> = {
   firecrawl: 'Firecrawl',
   'cors-proxy': 'CORS Proxy',
   direct: 'Direct Fetch',
+  'yt-dlp': 'yt-dlp Server',
 }
 
 function SettingsPage() {
