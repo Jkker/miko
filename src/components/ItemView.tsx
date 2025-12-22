@@ -1,13 +1,17 @@
-import { useNavigate } from '@tanstack/react-router'
 import { useLiveQuery } from '@tanstack/react-db'
 import { commands, allTagsQuery } from '#/lib/db'
-import { Content } from '#/components/Content'
-import { ContentHeader } from '#/components/ContentHeader'
+import DOMPurify from 'dompurify'
 import { Button } from '#/components/ui/button'
 import { collectAvailableTags } from '#/lib/tags'
 import { toast } from 'sonner'
-import { useState } from 'react'
-import { Trash2, X } from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { ChevronLeft, FileText, Globe, ExternalLink, Calendar, Trash2, X } from 'lucide-react'
+import { cn } from '#/lib/utils'
+import { ThemeToggle } from '#/components/ThemeToggle'
+import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
+import { TagSelect } from '#/components/ui/tag-select'
+import { simplifyURL } from '#/utils/url'
 
 interface ItemViewProps {
   id: string
@@ -29,16 +33,16 @@ export function ItemView({
   html,
   markdown,
   createdAt,
-  tags: initialTags,
+  tags,
   view,
   isIngesting = false,
-  onDelete: customOnDelete,
+  onDelete,
 }: ItemViewProps) {
   const navigate = useNavigate()
   const [isDeleting, setIsDeleting] = useState(false)
+  const [headerHidden, setHeaderHidden] = useState(false)
 
-  const { data: tagsData } = useLiveQuery(allTagsQuery)
-  const availableTags = collectAvailableTags(tagsData)
+  const { data: allTags } = useLiveQuery(allTagsQuery)
 
   const handleDelete = async () => {
     if (!isIngesting && !confirm('Are you sure you want to delete this article?')) return
@@ -46,8 +50,8 @@ export function ItemView({
     setIsDeleting(true)
     try {
       await commands.deleteItem(id)
-      if (customOnDelete) {
-        customOnDelete()
+      if (onDelete) {
+        onDelete()
       } else {
         toast.success(isIngesting ? 'Content deleted' : 'Article deleted')
         void navigate({ to: '/' })
@@ -58,7 +62,7 @@ export function ItemView({
     }
   }
 
-  const handleTagsChange = async (newTags: string[]) => {
+  const onTagsChange = async (newTags: string[]) => {
     try {
       await commands.updateItemTags(id, newTags)
     } catch {
@@ -66,33 +70,160 @@ export function ItemView({
     }
   }
 
+  useEffect(() => {
+    let lastY = window.scrollY
+    let ticking = false
+
+    const syncScroll = () => {
+      const currentY = window.scrollY
+      const delta = currentY - lastY
+
+      if (currentY <= 16) {
+        setHeaderHidden(false)
+      } else if (delta > 6) {
+        setHeaderHidden(true)
+      } else if (delta < -6) {
+        setHeaderHidden(false)
+      }
+
+      lastY = currentY
+      ticking = false
+    }
+
+    const handleScroll = () => {
+      if (ticking) return
+      ticking = true
+      window.requestAnimationFrame(syncScroll)
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
   return (
     <div className="min-h-screen bg-background pb-20 flex flex-col">
-      <ContentHeader
-        title={title}
-        url={url}
-        view={view}
-        tags={initialTags}
-        onTagsChange={handleTagsChange}
-        availableTags={availableTags}
-        createdAt={createdAt}
-        actions={
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={handleDelete}
-            disabled={isDeleting}
-            title={isIngesting ? 'Cancel and delete content' : 'Delete article'}
+      <nav
+        data-hidden={headerHidden}
+        className={cn(
+          'sticky top-0 z-20 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 border-b px-4 py-3 shadow-sm transition-transform duration-300 will-change-transform',
+          headerHidden ? '-translate-y-full' : 'translate-y-0',
+        )}
+      >
+        <div className="flex flex-col w-full gap-3 max-w-5xl mx-auto">
+          <div className="flex gap-2 items-center">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              asChild
+              className="-ml-2"
+              title="Back to saved items"
+            >
+              <Link to="/">
+                <ChevronLeft className="size-4" />
+                <span className="ml-1 hidden sm:inline">Back</span>
+              </Link>
+            </Button>
+
+            {title ? (
+              <div className="flex-1 min-w-0 pr-1">
+                <h1 className="text-base font-semibold leading-tight wrap-break-word line-clamp-2">
+                  {title}
+                </h1>
+              </div>
+            ) : null}
+            <ThemeToggle />
+          </div>
+
+          {url && (
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="px-1 hover:text-primary transition-colors hover:underline break-all max-w-xs sm:max-w-md inline-flex items-center gap-1 text-xs text-muted-foreground"
+            >
+              <ExternalLink className="size-3 shrink-0" />
+              <span className="truncate">{simplifyURL(url)}</span>
+            </a>
+          )}
+
+          <div className="flex items-center gap-2 w-full">
+            <Tabs
+              value={view ?? 'html'}
+              onValueChange={(next) => {
+                void navigate({ to: '.', search: { view: next } as Record<string, string> })
+              }}
+            >
+              <TabsList className="bg-muted/70 dark:bg-muted/40">
+                <TabsTrigger value="html" title="HTML view" className="gap-1.5 px-2.5 sm:px-3">
+                  <Globe className="size-4" />
+                  <span className="hidden sm:inline">HTML</span>
+                </TabsTrigger>
+                <TabsTrigger
+                  value="markdown"
+                  title="Markdown view"
+                  className="gap-1.5 px-2.5 sm:px-3"
+                >
+                  <FileText className="size-4" />
+                  <span className="hidden sm:inline">Markdown</span>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {createdAt && (
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground mr-auto">
+                <Calendar className="size-3" />
+                {new Date(createdAt).toLocaleDateString(undefined, {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </span>
+            )}
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleDelete}
+              disabled={isDeleting}
+              title={isIngesting ? 'Cancel and delete content' : 'Delete article'}
+            >
+              {isIngesting ? <X className="size-4" /> : <Trash2 className="size-4" />}
+              <span className="ml-1 hidden sm:inline">
+                {isDeleting ? 'Deleting...' : isIngesting ? 'Cancel' : 'Delete'}
+              </span>
+            </Button>
+          </div>
+          {onTagsChange && (
+            <TagSelect
+              value={tags}
+              onChange={onTagsChange}
+              availableTags={collectAvailableTags(allTags)}
+              placeholder="Add tags..."
+            />
+          )}
+        </div>
+      </nav>
+      <main className="p-4 container overflow-hidden">
+        {view === 'markdown' ? (
+          <pre
+            aria-label={title}
+            className="text-sm font-mono leading-relaxed whitespace-pre-wrap text-foreground/90 wrap-break-word"
           >
-            {isIngesting ? <X className="size-4" /> : <Trash2 className="size-4" />}
-            <span className="ml-1 hidden sm:inline">
-              {isDeleting ? 'Deleting...' : isIngesting ? 'Cancel' : 'Delete'}
-            </span>
-          </Button>
-        }
-      />
-      <main className="flex-1 p-4 md:p-8 space-y-4 overflow-x-hidden">
-        <Content title={title} url={url} html={html} markdown={markdown} view={view} />
+            {markdown}
+          </pre>
+        ) : (
+          html && (
+            <article
+              aria-label={title}
+              className="
+            prose dark:prose-invert 
+            prose-a:text-primary prose-a:no-underline hover:prose-a:underline
+            prose-a:wrap-break-word prose-pre:whitespace-pre-wrap prose-pre:wrap-break-word
+            prose-img:rounded-lg prose-img:mx-auto prose-code:wrap-break-word
+            wrap-break-word
+          "
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }}
+            />
+          )
+        )}
       </main>
     </div>
   )

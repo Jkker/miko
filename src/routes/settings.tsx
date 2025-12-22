@@ -2,12 +2,8 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
-import {
-  useProviderStore,
-  type ProviderConfig,
-  type ProviderType,
-  CORS_PROXIES,
-} from '#/lib/providers'
+import { type ProviderConfig, type ProviderType, CORS_PROXIES } from '#/lib/providers/types'
+import { useProviderStore } from '#/lib/providers/store'
 import {
   ArrowLeft,
   Plus,

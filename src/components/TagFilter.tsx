@@ -69,8 +69,8 @@ export function TagFilter({
       </div>
 
       {/* Fade indicators for scroll overflow */}
-      <div className="absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-background to-transparent pointer-events-none opacity-0 sm:hidden" />
-      <div className="absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-background to-transparent pointer-events-none opacity-0 sm:hidden" />
+      <div className="absolute inset-y-0 left-0 w-4 bg-linear-to-r from-background to-transparent pointer-events-none opacity-0 sm:hidden" />
+      <div className="absolute inset-y-0 right-0 w-4 bg-linear-to-l from-background to-transparent pointer-events-none opacity-0 sm:hidden" />
     </div>
   )
 }

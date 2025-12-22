@@ -72,7 +72,7 @@ function IngestRoute() {
 
   const [isDeleted, setIsDeleted] = useState(false)
   const [forageStatus, setForageStatus] = useState<ForageStatus>({ phase: 'idle' })
-  const [manualUrl, setManualUrl] = useState('')
+  const [inputURL, setInputURL] = useState('')
   const [retryCountdown, setRetryCountdown] = useState<number | null>(null)
   const urlInputRef = useRef<HTMLInputElement>(null)
 
@@ -102,7 +102,7 @@ function IngestRoute() {
               onClick: () => void navigate({ to: '/' }),
             },
           })
-          void navigate({ to: '/ingest', search: { url: normalized } })
+          setInputURL(clipText)
         }
       } catch {
         // Clipboard access denied or failed - silently ignore
@@ -116,7 +116,7 @@ function IngestRoute() {
 
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const normalized = normalizeURL(manualUrl)
+    const normalized = normalizeURL(inputURL)
     if (normalized) {
       void navigate({ to: '/ingest', search: { url: normalized } })
     } else {
@@ -323,15 +323,15 @@ function IngestRoute() {
               ref={urlInputRef}
               type="text"
               placeholder="https://example.com or example.com"
-              value={manualUrl}
-              onChange={(e) => setManualUrl(e.target.value)}
+              value={inputURL}
+              onChange={(e) => setInputURL(e.target.value)}
               className="pl-10"
               autoFocus
             />
           </div>
           <div className="flex gap-2">
             <GoHomeButton />
-            <Button type="submit" className="flex-1" disabled={!manualUrl.trim()}>
+            <Button type="submit" className="flex-1" disabled={!inputURL.trim()}>
               Save Content
             </Button>
           </div>

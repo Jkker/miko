@@ -26,9 +26,6 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
     "forceConsistentCasingInFileNames": true,
-    "paths": {
-      "#/*": ["./src/*"]
-    },
     "types": ["./worker-configuration.d.ts", "node", "vite/client"]
   }
 }
