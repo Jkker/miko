@@ -1,6 +1,12 @@
 # Instructions
 
+This is a modern web content saver built with React 19, TanStack Start, and Cloudflare Workers. The app supports offline-first functionality with RxDB and racing multiple content providers.
+
+## General Guidelines
+
 - Conciseness: Be extremely concise. Sacrifice grammar for brevity if needed.
+- File Structure: Routes in `src/routes/`, components in `src/components/`, utilities in `src/utils/`.
+- Imports: Use import aliases defined in package.json (`#/components/*`, `#/utils/*`, etc.).
 
 ## MCP Tools
 
@@ -53,6 +59,9 @@ Testing (Vitest)
 
 - Use `@testing-library/react` for UI testing.
 - Use `toMatchInlineSnapshot()` for snapshot testing.
+- Write tests for all new features and bug fixes.
+- Run tests before committing: `pnpm test`.
+- E2E tests: Use Playwright for critical user flows.
 
 TypeScript Guidelines
 
@@ -79,6 +88,15 @@ Documentation (TSDoc)
 - Focus: Explain _why_ and _how_, not _what_.
 - Tags: `@remarks`, `@example`, `@see`.
 - No Redundancy: never restate types in comments.
+
+Security
+
+- Never commit secrets, API keys, or credentials to the repository.
+- Use environment variables for sensitive data.
+- Sanitize user input to prevent XSS attacks (use DOMPurify for HTML).
+- Validate all user input with Arktype schemas.
+- Set secure cookie flags: `httpOnly`, `secure`, `sameSite: 'strict'`.
+- Keep dependencies updated and audit regularly.
 
 ## Tech Stack
 
