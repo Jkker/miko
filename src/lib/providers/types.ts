@@ -63,6 +63,12 @@ export interface ProviderStore {
 // Default providers
 export const DEFAULT_PROVIDERS: Omit<ProviderConfig, 'id' | 'stats'>[] = [
   {
+    name: 'Video Extractor (YouTube, etc.)',
+    type: 'yt-dlp',
+    enabled: true,
+    priority: 0, // Highest priority for video URLs
+  },
+  {
     name: 'Cloudflare Browser',
     type: 'cloudflare',
     enabled: true,

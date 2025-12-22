@@ -70,8 +70,8 @@ function SettingsPage() {
       return
     }
 
-    // Validate endpoint for remote providers
-    if (['patchright', 'browserless', 'firecrawl', 'yt-dlp'].includes(newProvider.type)) {
+    // Validate endpoint for remote providers (yt-dlp endpoint is optional - it's for external fallback)
+    if (['patchright', 'browserless', 'firecrawl'].includes(newProvider.type)) {
       if (!newProvider.endpoint.trim()) {
         toast.error('Please enter an endpoint URL')
         return
@@ -212,7 +212,9 @@ function SettingsPage() {
               </div>
 
               <div className="space-y-2 sm:col-span-2">
-                <label className="text-sm font-medium">Endpoint URL</label>
+                <label className="text-sm font-medium">
+                  Endpoint URL{newProvider.type === 'yt-dlp' ? ' (Optional - for external fallback)' : ''}
+                </label>
                 <Input
                   placeholder={
                     newProvider.type === 'patchright'
@@ -222,7 +224,7 @@ function SettingsPage() {
                         : newProvider.type === 'firecrawl'
                           ? 'https://api.firecrawl.dev'
                           : newProvider.type === 'yt-dlp'
-                            ? 'http://localhost:3002'
+                            ? 'Optional: http://localhost:3002 (uses built-in extractor by default)'
                             : 'https://corsproxy.io/?url='
                   }
                   value={newProvider.endpoint}

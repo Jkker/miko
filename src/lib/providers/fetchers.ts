@@ -4,6 +4,7 @@
 
 import type { ProviderConfig, ForageProviderResult } from './types'
 import { playwrightForage } from '../playwright'
+import { extractVideoMetadata } from '../video-extract'
 
 const COMMON_HEADERS = {
   'Accept-Language': 'en-US,en;q=0.9',
@@ -379,7 +380,9 @@ async function fetchCorsProxy(
 }
 
 /**
- * yt-dlp server API
+ * yt-dlp / Video extraction (using youtubei.js in CF Workers)
+ * Primary: Built-in server function using youtubei.js
+ * Fallback: External yt-dlp server if endpoint configured
  */
 async function fetchYtDlp(
   url: string,
@@ -387,7 +390,57 @@ async function fetchYtDlp(
   signal?: AbortSignal,
 ): Promise<ForageProviderResult> {
   const start = Date.now()
-  const endpoint = config.endpoint || 'http://localhost:3002'
+
+  // If endpoint is configured, use external server (fallback)
+  if (config.endpoint) {
+    return fetchExternalYtDlp(url, config, signal, start)
+  }
+
+  // Use built-in video extraction (primary method)
+  try {
+    console.log(`[yt-dlp] Extracting via built-in youtubei.js: ${url}`)
+    const result = await extractVideoMetadata({ data: { url, extractSubtitles: true }, signal })
+
+    if (result.status === 'success' && result.html) {
+      return {
+        status: 'success',
+        html: result.html,
+        providerId: config.id,
+        duration: Date.now() - start,
+        metadata: result.subtitles
+          ? {
+              subtitles: result.subtitles,
+            }
+          : undefined,
+      }
+    }
+
+    return {
+      status: 'error',
+      error: result.error || 'Video extraction failed',
+      providerId: config.id,
+      duration: Date.now() - start,
+    }
+  } catch (err: unknown) {
+    return {
+      status: 'error',
+      error: err instanceof Error ? err.message : String(err),
+      providerId: config.id,
+      duration: Date.now() - start,
+    }
+  }
+}
+
+/**
+ * Fallback: External yt-dlp server
+ */
+async function fetchExternalYtDlp(
+  url: string,
+  config: ProviderConfig,
+  signal: AbortSignal | undefined,
+  start: number,
+): Promise<ForageProviderResult> {
+  const endpoint = config.endpoint!
 
   try {
     const res = await fetch(`${endpoint}/api/extract`, {
@@ -431,14 +484,12 @@ async function fetchYtDlp(
       }
     } = await res.json()
 
-    // yt-dlp server should return: { success, html, subtitles: { plaintext, timestamped } }
     if (data.success && data.html) {
       return {
         status: 'success',
         html: data.html,
         providerId: config.id,
         duration: Date.now() - start,
-        // Pass subtitles through metadata
         metadata: data.subtitles
           ? {
               subtitles: data.subtitles,
