@@ -2,6 +2,7 @@ import { useLiveQuery } from '@tanstack/react-db'
 import { collection, commands } from '#/lib/db'
 import DOMPurify from 'dompurify'
 import { Button } from '#/components/ui/button'
+import { SummarySection } from '#/components/SummarySection'
 import { toast } from 'sonner'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
@@ -27,6 +28,11 @@ interface ItemViewProps {
     providerId: string
     providerName: string
   }
+  summary?: {
+    text: string
+    generatedAt: number
+    provider: string
+  }
 }
 
 export function ItemView({
@@ -41,6 +47,7 @@ export function ItemView({
   isIngesting = false,
   onDelete,
   source,
+  summary,
 }: ItemViewProps) {
   const navigate = useNavigate()
   const [isDeleting, setIsDeleting] = useState(false)
@@ -234,7 +241,13 @@ export function ItemView({
           )}
         </div>
       </nav>
-      <main className="p-4 container overflow-hidden">
+      <main className="p-4 container overflow-hidden space-y-4">
+        {/* AI Summary Section */}
+        {markdown && (
+          <SummarySection itemId={id} title={title} content={markdown} existingSummary={summary} />
+        )}
+
+        {/* Content */}
         {view === 'markdown' ? (
           <pre
             aria-label={title}

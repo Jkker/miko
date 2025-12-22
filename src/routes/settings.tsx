@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
+import { AISettings } from '#/components/AISettings'
 import { type ProviderConfig, type ProviderType, CORS_PROXIES } from '#/lib/providers/types'
 import { useProviderStore } from '#/lib/providers/store'
 import {
@@ -121,11 +122,14 @@ function SettingsPage() {
               <ArrowLeft className="size-4" />
             </Link>
           </Button>
-          <h1 className="text-xl font-bold">Provider Settings</h1>
+          <h1 className="text-xl font-bold">Settings</h1>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto p-4 space-y-6">
+        {/* AI Summarization Settings */}
+        <AISettings />
+
         {/* Info Card */}
         <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg">
           <h2 className="font-semibold mb-2 flex items-center gap-2">
@@ -213,7 +217,8 @@ function SettingsPage() {
 
               <div className="space-y-2 sm:col-span-2">
                 <label className="text-sm font-medium">
-                  Endpoint URL{newProvider.type === 'yt-dlp' ? ' (Optional - for external fallback)' : ''}
+                  Endpoint URL
+                  {newProvider.type === 'yt-dlp' ? ' (Optional - for external fallback)' : ''}
                 </label>
                 <Input
                   placeholder={

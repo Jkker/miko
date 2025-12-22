@@ -34,6 +34,7 @@ function ItemRoute() {
       tags={item.tags ?? []}
       view={view}
       source={item.source}
+      summary={item.summary}
     />
   )
 }
