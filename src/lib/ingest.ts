@@ -14,6 +14,7 @@ export async function ingest(
   let excerpt = ''
   const fetchedAt = Date.now()
   let source: { providerId: string; providerName: string } | undefined
+  let subtitles: { plaintext: string; timestamped: string } | undefined
 
   // 1. Fetch content if URL is provided
   if (url) {
@@ -24,6 +25,7 @@ export async function ingest(
     markdown = data.markdown
     excerpt = data.excerpt || ''
     source = { providerId: data.providerId, providerName: data.source }
+    subtitles = data.subtitles
     if (data.title && !title) {
       targetTitle = data.title
     }
@@ -62,6 +64,7 @@ export async function ingest(
     tags: [],
     category: 'unknown' as const,
     source,
+    ...(subtitles ? { subtitles } : {}),
   }
 
   await commands.saveItem(newItem)

@@ -4,6 +4,7 @@
 
 import type { ProviderConfig, ForageProviderResult } from './types'
 import { playwrightForage } from '../playwright'
+import { extractVideoMetadata } from '../video-extract'
 
 const COMMON_HEADERS = {
   'Accept-Language': 'en-US,en;q=0.9',
@@ -379,6 +380,141 @@ async function fetchCorsProxy(
 }
 
 /**
+ * yt-dlp / Video extraction (using youtubei.js in CF Workers)
+ * Primary: Built-in server function using youtubei.js
+ * Fallback: External yt-dlp server if endpoint configured
+ */
+async function fetchYtDlp(
+  url: string,
+  config: ProviderConfig,
+  signal?: AbortSignal,
+): Promise<ForageProviderResult> {
+  const start = Date.now()
+
+  // If endpoint is configured, use external server (fallback)
+  if (config.endpoint) {
+    return fetchExternalYtDlp(url, config, signal, start)
+  }
+
+  // Use built-in video extraction (primary method)
+  try {
+    console.log(`[yt-dlp] Extracting via built-in youtubei.js: ${url}`)
+    const result = await extractVideoMetadata({ data: { url, extractSubtitles: true }, signal })
+
+    if (result.status === 'success' && result.html) {
+      return {
+        status: 'success',
+        html: result.html,
+        providerId: config.id,
+        duration: Date.now() - start,
+        metadata: result.subtitles
+          ? {
+              subtitles: result.subtitles,
+            }
+          : undefined,
+      }
+    }
+
+    return {
+      status: 'error',
+      error: result.error || 'Video extraction failed',
+      providerId: config.id,
+      duration: Date.now() - start,
+    }
+  } catch (err: unknown) {
+    return {
+      status: 'error',
+      error: err instanceof Error ? err.message : String(err),
+      providerId: config.id,
+      duration: Date.now() - start,
+    }
+  }
+}
+
+/**
+ * Fallback: External yt-dlp server
+ */
+async function fetchExternalYtDlp(
+  url: string,
+  config: ProviderConfig,
+  signal: AbortSignal | undefined,
+  start: number,
+): Promise<ForageProviderResult> {
+  const endpoint = config.endpoint!
+
+  try {
+    const res = await fetch(`${endpoint}/api/extract`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
+      },
+      body: JSON.stringify({
+        url,
+        extractSubtitles: true,
+      }),
+      signal,
+    })
+
+    if (!res.ok) {
+      if (res.status === 429) {
+        return {
+          status: 'rate-limited',
+          error: 'yt-dlp rate limit',
+          retryAfter: 60000,
+          providerId: config.id,
+          duration: Date.now() - start,
+        }
+      }
+      return {
+        status: 'error',
+        error: `yt-dlp error: ${res.status}`,
+        providerId: config.id,
+        duration: Date.now() - start,
+      }
+    }
+
+    const data: {
+      success?: boolean
+      html?: string
+      error?: string
+      subtitles?: {
+        plaintext: string
+        timestamped: string
+      }
+    } = await res.json()
+
+    if (data.success && data.html) {
+      return {
+        status: 'success',
+        html: data.html,
+        providerId: config.id,
+        duration: Date.now() - start,
+        metadata: data.subtitles
+          ? {
+              subtitles: data.subtitles,
+            }
+          : undefined,
+      }
+    }
+
+    return {
+      status: 'error',
+      error: data.error || 'No HTML returned',
+      providerId: config.id,
+      duration: Date.now() - start,
+    }
+  } catch (err: unknown) {
+    return {
+      status: 'error',
+      error: err instanceof Error ? err.message : String(err),
+      providerId: config.id,
+      duration: Date.now() - start,
+    }
+  }
+}
+
+/**
  * Execute a provider fetch based on its type
  */
 export async function executeProvider(
@@ -399,6 +535,8 @@ export async function executeProvider(
       return fetchFirecrawl(url, config, signal)
     case 'cors-proxy':
       return fetchCorsProxy(url, config, signal)
+    case 'yt-dlp':
+      return fetchYtDlp(url, config, signal)
     default: {
       // Exhaustive check - this should never happen
       const _exhaustiveCheck: never = config.type

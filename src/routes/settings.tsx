@@ -35,6 +35,7 @@ const PROVIDER_ICONS: Record<ProviderType, React.ReactNode> = {
   firecrawl: <Zap className="size-4" />,
   'cors-proxy': <Link2 className="size-4" />,
   direct: <Globe className="size-4" />,
+  'yt-dlp': <Server className="size-4" />,
 }
 
 const PROVIDER_LABELS: Record<ProviderType, string> = {
@@ -44,6 +45,7 @@ const PROVIDER_LABELS: Record<ProviderType, string> = {
   firecrawl: 'Firecrawl',
   'cors-proxy': 'CORS Proxy',
   direct: 'Direct Fetch',
+  'yt-dlp': 'yt-dlp Server',
 }
 
 function SettingsPage() {
@@ -68,7 +70,7 @@ function SettingsPage() {
       return
     }
 
-    // Validate endpoint for remote providers
+    // Validate endpoint for remote providers (yt-dlp endpoint is optional - it's for external fallback)
     if (['patchright', 'browserless', 'firecrawl'].includes(newProvider.type)) {
       if (!newProvider.endpoint.trim()) {
         toast.error('Please enter an endpoint URL')
@@ -184,6 +186,7 @@ function SettingsPage() {
                       v === 'browserless' ||
                       v === 'firecrawl' ||
                       v === 'cors-proxy' ||
+                      v === 'yt-dlp' ||
                       v === 'direct'
                     ) {
                       setNewProvider((p) => ({ ...p, type: v as ProviderType }))
@@ -195,6 +198,7 @@ function SettingsPage() {
                   <option value="browserless">Browserless.io</option>
                   <option value="firecrawl">Firecrawl</option>
                   <option value="cors-proxy">CORS Proxy</option>
+                  <option value="yt-dlp">yt-dlp Server</option>
                 </select>
               </div>
 
@@ -208,7 +212,9 @@ function SettingsPage() {
               </div>
 
               <div className="space-y-2 sm:col-span-2">
-                <label className="text-sm font-medium">Endpoint URL</label>
+                <label className="text-sm font-medium">
+                  Endpoint URL{newProvider.type === 'yt-dlp' ? ' (Optional - for external fallback)' : ''}
+                </label>
                 <Input
                   placeholder={
                     newProvider.type === 'patchright'
@@ -217,7 +223,9 @@ function SettingsPage() {
                         ? 'https://chrome.browserless.io'
                         : newProvider.type === 'firecrawl'
                           ? 'https://api.firecrawl.dev'
-                          : 'https://corsproxy.io/?url='
+                          : newProvider.type === 'yt-dlp'
+                            ? 'Optional: http://localhost:3002 (uses built-in extractor by default)'
+                            : 'https://corsproxy.io/?url='
                   }
                   value={newProvider.endpoint}
                   onChange={(e) => setNewProvider((p) => ({ ...p, endpoint: e.target.value }))}

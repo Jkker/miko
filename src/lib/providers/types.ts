@@ -9,6 +9,7 @@ export type ProviderType =
   | 'firecrawl' // Firecrawl API
   | 'cors-proxy' // CORS proxy services
   | 'direct' // Direct fetch (client-side)
+  | 'yt-dlp' // yt-dlp server for video extraction
 
 export type ProviderStatus = 'active' | 'inactive' | 'error' | 'rate-limited'
 
@@ -40,6 +41,12 @@ export interface ForageProviderResult {
   retryAfter?: number
   providerId: string
   duration: number
+  metadata?: {
+    subtitles?: {
+      plaintext: string
+      timestamped: string
+    }
+  }
 }
 
 export interface ProviderStore {
@@ -55,6 +62,12 @@ export interface ProviderStore {
 
 // Default providers
 export const DEFAULT_PROVIDERS: Omit<ProviderConfig, 'id' | 'stats'>[] = [
+  {
+    name: 'Video Extractor (YouTube, etc.)',
+    type: 'yt-dlp',
+    enabled: true,
+    priority: 0, // Highest priority for video URLs
+  },
   {
     name: 'Cloudflare Browser',
     type: 'cloudflare',

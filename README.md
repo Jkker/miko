@@ -6,6 +6,8 @@ A modern web content saver built with TanStack Start on Cloudflare Workers.
 
 - **Cloudflare-First**: Deploys to Cloudflare Workers with Browser Rendering for web scraping
 - **Client-Side Provider Management**: Configure and manage multiple scraping providers from the UI
+- **Rule-Based Provider Routing**: Automatically routes URLs to appropriate providers (e.g., video URLs → yt-dlp)
+- **Video Platform Support**: Extract metadata and subtitles from YouTube, Bilibili, Vimeo, Twitter, Reddit, TikTok, Twitch, and 1000+ more
 - **Multi-Provider Racing**: All enabled providers race concurrently - first success wins
 - **Offline First**: RxDB for local storage with full offline support
 - **PWA Ready**: Installable progressive web app
@@ -14,21 +16,35 @@ A modern web content saver built with TanStack Start on Cloudflare Workers.
 
 The client manages and load-balances between multiple content providers:
 
-| Provider               | Description                           | Rate Limits        |
-| ---------------------- | ------------------------------------- | ------------------ |
-| **Cloudflare Browser** | Default, deployed with frontend       | Cloudflare limits  |
-| **Direct Fetch**       | Client-side fetch (CORS dependent)    | None               |
-| **CORS Proxies**       | corsproxy.io, allorigins.win, cors.sh | Service limits     |
-| **Patchright Server**  | Self-hosted anti-detection browser    | None (self-hosted) |
-| **Browserless.io**     | Cloud browser API                     | API limits         |
-| **Firecrawl**          | AI-powered scraping API               | API limits         |
+| Provider               | Description                            | Rate Limits        | Use Case           |
+| ---------------------- | -------------------------------------- | ------------------ | ------------------ |
+| **Cloudflare Browser** | Default, deployed with frontend        | Cloudflare limits  | Standard web pages |
+| **Direct Fetch**       | Client-side fetch (CORS dependent)     | None               | Simple pages       |
+| **yt-dlp Server**      | Video extraction with subtitle support | None (self-hosted) | Video platforms    |
+| **CORS Proxies**       | corsproxy.io, allorigins.win, cors.sh  | Service limits     | CORS bypass        |
+| **Patchright Server**  | Self-hosted anti-detection browser     | None (self-hosted) | Anti-bot sites     |
+| **Browserless.io**     | Cloud browser API                      | API limits         | Managed browser    |
+| **Firecrawl**          | AI-powered scraping API                | API limits         | Smart extraction   |
 
 ### How It Works
 
-1. When fetching content, the client races all enabled providers concurrently
-2. The first successful response wins
-3. Failed providers are tracked with stats and can be auto-disabled on rate limits
-4. Configure providers in Settings → Provider Settings
+1. **Rule-Based Routing**: URLs are analyzed and routed to appropriate providers
+   - Video URLs (YouTube, etc.) → yt-dlp provider
+   - Standard web pages → Direct/Cloudflare/Browser providers
+2. **Provider Racing**: All matching providers race concurrently
+3. **First Success Wins**: The fastest successful response is used
+4. **Stats Tracking**: Failed providers are tracked with stats and can be auto-disabled on rate limits
+5. **Configurable**: Manage providers in Settings → Provider Settings
+
+### Video Platform Support
+
+Miko supports extracting content from 1000+ video platforms using yt-dlp:
+
+- **Metadata**: Title, description, duration, uploader
+- **Subtitles**: Both plaintext and timestamped formats (SRT/VTT)
+- **Auto-Detection**: Video URLs are automatically routed to yt-dlp provider
+
+See [docs/YT_DLP_PROVIDER.md](./docs/YT_DLP_PROVIDER.md) for setup instructions.
 
 ## Quick Start
 

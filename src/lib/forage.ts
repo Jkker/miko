@@ -56,6 +56,10 @@ export interface ForageResult {
   excerpt?: string
   source: string // Provider ID or name
   providerId: string
+  subtitles?: {
+    plaintext: string
+    timestamped: string
+  }
 }
 
 /**
@@ -131,11 +135,22 @@ function parseContent(html: string): {
 export const forageWithProgress = createClientOnlyFn(
   async (url: string, onProgress?: (status: ForageStatus) => void): Promise<ForageResult> => {
     const store = useProviderStore.getState()
-    const enabledProviders = store.getEnabledProviders()
+    const allEnabledProviders = store.getEnabledProviders()
+
+    // Apply rule-based routing to filter providers
+    const { matchProviderRule } = await import('./providers/rules')
+    const rule = matchProviderRule(url)
+    const recommendedTypes = new Set(rule.providers)
+
+    // Filter providers based on recommended types
+    const enabledProviders = allEnabledProviders.filter((p) => recommendedTypes.has(p.type))
+
+    // If no providers match, fall back to all enabled providers
+    const providersToUse = enabledProviders.length > 0 ? enabledProviders : allEnabledProviders
 
     // Initialize provider status
     const providerStatuses: Map<string, ProviderFetchStatus> = new Map()
-    enabledProviders.forEach((p) => {
+    providersToUse.forEach((p) => {
       providerStatuses.set(p.id, {
         providerId: p.id,
         providerName: p.name,
@@ -154,7 +169,7 @@ export const forageWithProgress = createClientOnlyFn(
       updateProgress()
 
       // Race all providers
-      const result = await raceProviders(url, enabledProviders, {
+      const result = await raceProviders(url, providersToUse, {
         timeout: 60000,
         onProviderResult: (provider, providerResult) => {
           const status: ProviderFetchStatus = {
@@ -176,7 +191,7 @@ export const forageWithProgress = createClientOnlyFn(
       })
 
       if (result.status === 'success' && result.html) {
-        const winningProvider = enabledProviders.find((p) => p.id === result.providerId)
+        const winningProvider = providersToUse.find((p) => p.id === result.providerId)
         console.log(`[forage] Success via ${winningProvider?.name || result.providerId} for ${url}`)
 
         onProgress?.({ phase: 'parsing' })
@@ -196,6 +211,7 @@ export const forageWithProgress = createClientOnlyFn(
           excerpt,
           source: winningProvider?.name || result.providerId,
           providerId: result.providerId,
+          subtitles: result.metadata?.subtitles,
         }
       }
 
@@ -256,6 +272,7 @@ export const forageWithProvider = createClientOnlyFn(
           excerpt,
           source: provider.name,
           providerId: provider.id,
+          subtitles: result.metadata?.subtitles,
         }
       }
 
