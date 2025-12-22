@@ -46,6 +46,8 @@ const schema = toTypedRxJsonSchema({
       enum: ['website', 'text', 'video', 'unknown'],
       default: 'unknown',
     },
+    // Source is optional to support backward compatibility with existing items
+    // and for items created from plain text (not fetched from a URL)
     source: {
       type: 'object',
       properties: {

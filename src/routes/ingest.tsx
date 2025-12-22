@@ -145,9 +145,11 @@ function IngestRoute() {
   // Auto-redirect to item page after successful ingestion
   useEffect(() => {
     if (data && !isDeleted) {
+      // Short delay to show completion state before redirect
+      const REDIRECT_DELAY_MS = 1500
       const timer = setTimeout(() => {
         void navigate({ to: '/$id', params: { id: data.id } })
-      }, 1500) // Short delay to show completion state
+      }, REDIRECT_DELAY_MS)
       return () => clearTimeout(timer)
     }
   }, [data, isDeleted, navigate])
