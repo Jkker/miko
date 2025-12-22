@@ -9,7 +9,8 @@ import { Input } from '#/components/ui/input'
 import { toast } from 'sonner'
 import { ItemView } from '#/components/ItemView'
 import { useState, useEffect, useRef } from 'react'
-import { cn, normalizeUrl } from '#/lib/utils'
+import { cn } from '#/lib/utils'
+import { normalizeURL } from '#/utils/url'
 import {
   Loader2,
   Check,
@@ -66,7 +67,7 @@ function IngestRoute() {
   const { view, url: rawUrl, text, title } = search
 
   // Normalize the URL (add protocol if missing)
-  const normalizedUrl = normalizeUrl(rawUrl || text || '')
+  const normalizedUrl = normalizeURL(rawUrl || text || '')
   const hasValidInput = normalizedUrl || text
 
   const [isDeleted, setIsDeleted] = useState(false)
@@ -90,7 +91,7 @@ function IngestRoute() {
         if (!navigator.clipboard?.readText) return
 
         const clipText = await navigator.clipboard.readText()
-        const normalized = normalizeUrl(clipText)
+        const normalized = normalizeURL(clipText)
 
         if (normalized) {
           // Auto-navigate to ingest with the clipboard URL
@@ -115,7 +116,7 @@ function IngestRoute() {
 
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const normalized = normalizeUrl(manualUrl)
+    const normalized = normalizeURL(manualUrl)
     if (normalized) {
       void navigate({ to: '/ingest', search: { url: normalized } })
     } else {
@@ -259,7 +260,9 @@ function IngestRoute() {
           {renderProgress()}
           <div className="p-6 text-center">
             <h2 className="text-xl font-bold text-destructive mb-2">Ingestion Failed</h2>
-            <p className="text-muted-foreground mb-4">{getErrorMessage(error) || 'Unknown error'}</p>
+            <p className="text-muted-foreground mb-4">
+              {getErrorMessage(error) || 'Unknown error'}
+            </p>
             <div className="space-x-2">
               <GoHomeButton />
               <Button onClick={() => refetch()}>Retry</Button>

@@ -1,11 +1,12 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { ChevronLeft, FileText, Globe, ExternalLink, Calendar, Tags } from 'lucide-react'
+import { ChevronLeft, FileText, Globe, ExternalLink, Calendar } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { ThemeToggle } from '#/components/ThemeToggle'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { TagSelect } from '#/components/ui/tag-select'
+import { simplifyURL } from '#/utils/url'
 
 export function ContentHeader({
   title,
@@ -68,12 +69,12 @@ export function ContentHeader({
       )}
     >
       <div className="flex flex-col w-full gap-3 max-w-5xl mx-auto">
-        <div className="flex items-start gap-3">
+        <div className="flex gap-2 items-center">
           <Button
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             asChild
-            className="-ml-2 text-muted-foreground hover:text-foreground shrink-0"
+            className="-ml-2"
             title="Back to saved items"
           >
             <Link to="/">
@@ -89,75 +90,63 @@ export function ContentHeader({
               </h1>
             </div>
           ) : null}
+          <ThemeToggle />
         </div>
 
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-            {createdAt && (
-              <span className="inline-flex items-center gap-1">
-                <Calendar className="size-3" />
-                {new Date(createdAt).toLocaleDateString(undefined, {
-                  year: 'numeric',
-                  month: 'short',
-                  day: 'numeric',
-                })}
-              </span>
-            )}
-            {url && (
-              <a
-                href={url}
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-primary transition-colors hover:underline break-all max-w-xs sm:max-w-md inline-flex items-center gap-1"
-              >
-                <ExternalLink className="size-3 shrink-0" />
-                <span className="truncate">{url.replace(/^https?:\/\/(www\.)?/, '')}</span>
-              </a>
-            )}
-          </div>
+        {url && (
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="px-1 hover:text-primary transition-colors hover:underline break-all max-w-xs sm:max-w-md inline-flex items-center gap-1 text-xs text-muted-foreground"
+          >
+            <ExternalLink className="size-3 shrink-0" />
+            <span className="truncate">{simplifyURL(url)}</span>
+          </a>
+        )}
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            {onTagsChange && (
-              <div className="flex-1 min-w-0 flex items-center gap-2">
-                <Tags className="size-3.5 text-muted-foreground shrink-0" />
-                <div className="flex-1">
-                  <TagSelect
-                    value={tags ?? []}
-                    onChange={onTagsChange}
-                    availableTags={availableTags ?? []}
-                    placeholder="Add tags..."
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center gap-2 ml-auto">
-              <ThemeToggle />
-              <Tabs
-                value={view ?? 'html'}
-                onValueChange={(next) => {
-                  void navigate({ to: '.', search: { view: next } as Record<string, string> })
-                }}
+        <div className="flex items-center gap-2 w-full">
+          <Tabs
+            value={view ?? 'html'}
+            onValueChange={(next) => {
+              void navigate({ to: '.', search: { view: next } as Record<string, string> })
+            }}
+          >
+            <TabsList className="bg-muted/70 dark:bg-muted/40">
+              <TabsTrigger value="html" title="HTML view" className="gap-1.5 px-2.5 sm:px-3">
+                <Globe className="size-4" />
+                <span className="hidden sm:inline">HTML</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="markdown"
+                title="Markdown view"
+                className="gap-1.5 px-2.5 sm:px-3"
               >
-                <TabsList className="bg-muted/70 dark:bg-muted/40">
-                  <TabsTrigger value="html" title="HTML view" className="gap-1.5 px-2.5 sm:px-3">
-                    <Globe className="size-4" />
-                    <span className="hidden sm:inline">HTML</span>
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="markdown"
-                    title="Markdown view"
-                    className="gap-1.5 px-2.5 sm:px-3"
-                  >
-                    <FileText className="size-4" />
-                    <span className="hidden sm:inline">Markdown</span>
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
-              {actions}
-            </div>
-          </div>
+                <FileText className="size-4" />
+                <span className="hidden sm:inline">Markdown</span>
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          {createdAt && (
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground mr-auto">
+              <Calendar className="size-3" />
+              {new Date(createdAt).toLocaleDateString(undefined, {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+              })}
+            </span>
+          )}
+          {actions}
         </div>
+        {onTagsChange && (
+          <TagSelect
+            value={tags ?? []}
+            onChange={onTagsChange}
+            availableTags={availableTags ?? []}
+            placeholder="Add tags..."
+          />
+        )}
       </div>
     </nav>
   )

@@ -93,6 +93,9 @@ importers:
       tailwindcss:
         specifier: ^4.1.18
         version: 4.1.18
+      tldts:
+        specifier: ^7.0.19
+        version: 7.0.19
       turndown:
         specifier: ^7.2.2
         version: 7.2.2
@@ -8726,13 +8729,11 @@ snapshots:
 
   tinyrainbow@3.0.3: {}
 
-  tldts-core@7.0.19:
-    optional: true
+  tldts-core@7.0.19: {}
 
   tldts@7.0.19:
     dependencies:
       tldts-core: 7.0.19
-    optional: true
 
   to-regex-range@5.0.1:
     dependencies:
